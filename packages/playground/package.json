@@ -13,14 +13,14 @@
     "@vueuse/core": "^14.4.0",
     "mande": "^2.0.10",
     "pinia": "workspace:*",
-    "swrv": "^1.2.0",
+    "swrv": "^1.3.0",
     "vue-promised": "^2.2.0",
-    "vue-router": "^5.2.0"
+    "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.8",
-    "vite": "^8.2.2",
+    "@vitejs/plugin-vue": "^6.0.11",
+    "vite": "^8.4.0",
     "vite-plugin-vue-devtools": "^8.2.1",
-    "vue-tsc": "^3.3.11"
+    "vue-tsc": "^3.3.14"
   }
 }

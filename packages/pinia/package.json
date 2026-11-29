@@ -56,11 +56,11 @@
     "test": "pnpm run build && pnpm test:dts && pnpm test:dist"
   },
   "dependencies": {
-    "nostics": "^1.2.0"
+    "nostics": "^1.4.0"
   },
   "devDependencies": {
     "@vue/devtools-api": "^8.2.1",
-    "@vue/test-utils": "^2.4.11",
+    "@vue/test-utils": "^2.6.0",
     "tsdown": "^0.22.14"
   },
   "peerDependencies": {
@@ -77,6 +77,6 @@
     }
   },
   "inlinedDependencies": {
-    "nostics": "1.2.0"
+    "nostics": "1.4.0"
   }
 }
