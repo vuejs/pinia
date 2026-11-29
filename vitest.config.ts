@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { fileURLToPath, URL } from 'node:url'
 import { resolve } from 'node:path'
 
@@ -40,6 +40,9 @@ export default defineConfig({
     },
     typecheck: {
       enabled: true,
+      // type tests import the built dist, which Vite cannot resolve; they are
+      // checked by `pnpm test:dts` instead
+      exclude: [...configDefaults.exclude, '**/test-dts/**'],
     },
     coverage: {
       enabled: true,
