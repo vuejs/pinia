@@ -23,7 +23,7 @@ const main = useMainStore()
 
 ## 在 `setup()` 外部使用 store %{#using-the-store-outside-of-setup}%
 
-如果你需要在其他地方使用 store，你需要将[原本被传递给应用](#install-the-plugin) 的 `pinia` 实例传递给 `useStore()` 函数：
+如果你需要在其他地方使用 store，你需要将[原本被传递给应用](../getting-started.md#installation) 的 `pinia` 实例传递给 `useStore()` 函数：
 
 ```js
 const pinia = createPinia()

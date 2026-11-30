@@ -105,7 +105,7 @@ store.$reset()
 
 在 `$reset()` 内部，会调用 `state()` 函数来创建一个新的状态对象，并用它替换当前状态。
 
-在 [Setup Stores](/core-concepts/index.md#setup-stores) 中，您需要创建自己的 `$reset()` 方法：
+在 [Setup Stores](/zh/core-concepts/index.md#setup-stores) 中，您需要创建自己的 `$reset()` 方法：
 
 ```ts
 export const useCounterStore = defineStore('counter', () => {
