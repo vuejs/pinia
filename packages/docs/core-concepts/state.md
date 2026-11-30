@@ -204,6 +204,30 @@ export default {
 You don't need `mapWritableState()` for collections like arrays unless you are replacing the whole array with `cartItems = []`, `mapState()` still allows you to call methods on your collections.
 :::
 
+## Disposing a store
+
+Most applications never need to dispose a store. If you do, e.g. to free a store that is only used in one part of the app, call `$dispose()` on it. This stops the store's effects (getters, watchers) and removes its `$subscribe()` and `$onAction()` subscriptions, but **it doesn't reset or delete its state**: the next call to `useStore()` creates a new store that reuses the previous state.
+
+```js
+const store = useCounterStore()
+store.count = 10
+store.$dispose()
+
+const newStore = useCounterStore() // a new store instance
+newStore.count // 10
+```
+
+To start from the initial state instead, also delete the state from the pinia instance:
+
+```js
+store.$dispose()
+delete pinia.state.value[store.$id]
+```
+
+Code that kept a reference to the disposed store won't get the new one: call `useCounterStore()` again.
+
+To dispose all the stores at once, along with the pinia instance itself, use `disposePinia(pinia)`. It also removes the plugins and the whole state, and the pinia instance can't be used afterwards. This is mostly useful in tests and in apps that create multiple pinia instances.
+
 ## Mutating the state
 
 <!-- TODO: disable this with `strictMode` -->
