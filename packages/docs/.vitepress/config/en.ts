@@ -151,6 +151,10 @@ export const enConfig: LocaleSpecificConfig<DefaultTheme.Config> = {
               text: 'Dealing with composables',
               link: '/cookbook/composables.html',
             },
+            {
+              text: 'Disposing Stores',
+              link: '/cookbook/disposing-stores.html',
+            },
           ],
         },
       ],
