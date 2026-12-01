@@ -2,7 +2,7 @@
 
 <!-- <RuleKitLink /> -->
 
-You almost never need to dispose a store. Stores are meant to live as long as the app, and to bring a store back to its initial state, use [`$reset()`](../core-concepts/state.md#Resetting-the-state) or set the state yourself. Disposing is mostly useful in tests and in apps that create multiple pinia instances.
+In application code, you should _never_ need to dispose a store. Stores are meant to live as long as the app. Disposing is mostly useful in tests and in apps that create multiple pinia instances, where leaving a store or a pinia instance behind can cause memory leaks.
 
 ## `$dispose()`
 
@@ -25,8 +25,12 @@ counter.$dispose()
 delete pinia.state.value[counter.$id]
 ```
 
-Code that kept a reference to the disposed store won't get the new one: call `useCounterStore()` again.
+:::danger
+
+A store that is being used should not be disposed of. This is just the wrong usage of `$dispose()` and maybe you should rethink the store to have a collection that allows disposing of items instead of the store itself.
+
+:::
 
 ## `disposePinia()`
 
-`disposePinia(pinia)` disposes all the stores along with the pinia instance itself. It also removes the plugins and the whole state, and the pinia instance can't be used afterwards.
+`disposePinia(pinia)` clears the pinia instance (plugins, subscriptions, state) to allow garbage collection. it can't be used afterwards.
