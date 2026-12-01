@@ -52,6 +52,27 @@ describe('Subscriptions', () => {
       expect(spy).toHaveBeenCalledTimes(1)
     })
 
+    it('keeps notifying after a $patch mutator throws', async () => {
+      const store = useStore()
+      const spy = vi.fn()
+      const syncSpy = vi.fn()
+      store.$subscribe(spy)
+      store.$subscribe(syncSpy, { flush: 'sync' })
+
+      expect(() =>
+        store.$patch((state) => {
+          state.user = 'Ana'
+          if (state.user) throw new Error('nope')
+        })
+      ).toThrow('nope')
+      await nextTick()
+
+      store.user = 'Cleiton'
+      expect(syncSpy).toHaveBeenCalledTimes(1)
+      await nextTick()
+      expect(spy).toHaveBeenCalledTimes(1)
+    })
+
     it('subscribe to changes done via patch', () => {
       const store = useStore()
       const spy = vi.fn()
