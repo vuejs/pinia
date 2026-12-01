@@ -11,4 +11,5 @@
 - [Migrating from v2 to v3](./migration-v2-v3.md): A migration guide for upgrading to Pinia v3.
 - [Migrating from 0.x (v1) to v2](./migration-v1-v2.md): A migration guide for upgrading to Pinia v2.
 - [Dealing with composables](./composables.md): How to use and share composables with Pinia stores.
+- [Disposing Stores](./disposing-stores.md): What `$dispose()` and `disposePinia()` do, and why you rarely need them.
 - [Migrating from 0.0.7](./migration-0-0-7.md): A migration guide with more examples than the changelog.
