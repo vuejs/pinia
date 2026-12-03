@@ -309,7 +309,6 @@ Actions are automatically spied but type-wise, they are still the regular action
 
 ```ts
 import type { Mock } from 'vitest'
-import type { UnwrapRef } from 'vue'
 import type { Store, StoreDefinition } from 'pinia'
 
 function mockedStore<TStoreDef extends () => unknown>(
@@ -323,16 +322,14 @@ function mockedStore<TStoreDef extends () => unknown>(
   ? Store<
       Id,
       State,
-      Record<string, never>,
+      Getters,
       {
         [K in keyof Actions]: Actions[K] extends (...args: any[]) => any
           ? // 👇 depends on your testing framework
             Mock<Actions[K]>
           : Actions[K]
       }
-    > & {
-      [K in keyof Getters]: UnwrapRef<Getters[K]>
-    }
+    >
   : ReturnType<TStoreDef> {
   return useStore() as any
 }
