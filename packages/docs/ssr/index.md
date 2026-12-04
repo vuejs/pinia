@@ -68,7 +68,7 @@ onServerPrefetch(async () => {
 To hydrate the initial state, you need to make sure the rootState is included somewhere in the HTML for Pinia to pick it up later on. Depending on what you are using for SSR, **you should escape the state for security reasons**. We recommend using [devalue](https://github.com/sveltejs/devalue) which is the one used by Nuxt:
 
 ```js
-import devalue from 'devalue'
+import { stringify } from 'devalue'
 import { createPinia } from 'pinia'
 // retrieve the rootState server side
 const pinia = createPinia()
@@ -79,11 +79,12 @@ app.use(pinia)
 // after rendering the page, the root state is built and can be read directly
 // on `pinia.state.value`.
 
-// serialize, escape (VERY important if the content of the state can be changed
-// by the user, which is almost always the case), and place it somewhere on
-// the page, for example, as a global variable.
-devalue(pinia.state.value)
+// Pass this string to the HTML renderer as the text of
+// <script type="application/json" id="pinia-state">.
+const serializedState = stringify(pinia.state.value)
 ```
+
+Insert the exact string returned by `devalue.stringify()` as the script body. It already escapes characters that are unsafe in a script tag. Additional HTML escaping changes the serialized text and prevents `devalue.parse()` from reading it.
 
 Depending on what you are using for SSR, you will set an _initial state_ variable that will be serialized in the HTML. You should also protect yourself from XSS attacks. You can use [other alternatives](https://github.com/sveltejs/devalue#see-also) to `devalue` depending on what you need, e.g. if you can serialize and parse your state with `JSON.stringify()`/`JSON.parse()`, **you could improve your performance by a lot**.
 
@@ -92,15 +93,18 @@ If you are not using Nuxt you will need to handle the serialization and hydratio
 - [Vitesse template](https://github.com/antfu-collective/vitesse/blob/main/src/modules/pinia.ts)
 - [vite-plugin-ssr](https://vite-plugin-ssr.com/pinia)
 
-Adapt this strategy to your environment. **Make sure to hydrate pinia's state before calling any `useStore()` function** on client side. For example, if we serialize the state into a `<script>` tag to make it accessible globally on client side through `window.__pinia`, we can write this:
+Adapt this strategy to your environment. **Make sure to hydrate pinia's state before calling any `useStore()` function** on the client. When the server used `devalue.stringify()`, read the text from the script tag and restore the state with `devalue.parse()`:
 
 ```ts
+import { parse } from 'devalue'
+
 const pinia = createPinia()
 const app = createApp(App)
-app.use(pinia)
 
-// `isClient` depends on the environment, e.g. on Nuxt it's `import.meta.client`
-if (isClient) {
-  pinia.state.value = JSON.parse(window.__pinia)
+const serializedState = document.getElementById('pinia-state')?.textContent
+if (serializedState) {
+  pinia.state.value = parse(serializedState)
 }
+
+app.use(pinia)
 ```
