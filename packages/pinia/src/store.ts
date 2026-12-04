@@ -269,6 +269,7 @@ function createSetupStore<
   // internal state
   let isListening: boolean // set to true at the end
   let isSyncListening: boolean // set to true at the end
+  let pendingWatchers: Set<() => void> | undefined = new Set()
   let subscriptions: Set<SubscriptionCallback<S>> = new Set()
   let actionSubscriptions: Set<StoreOnActionListener<Id, S, G, A>> = new Set()
   let debuggerEvents: DebuggerEvent[] | DebuggerEvent
@@ -316,6 +317,8 @@ function createSetupStore<
         events: debuggerEvents as DebuggerEvent[],
       }
     }
+    if (pendingWatchers) return
+
     const myListenerId = (activeListener = Symbol())
     nextTick().then(() => {
       if (activeListener === myListenerId) {
@@ -457,30 +460,38 @@ function createSetupStore<
         return noop
       }
 
+      let stopWatcher: (() => void) | undefined
+      const startWatcher = () => {
+        stopWatcher = scope.run(() =>
+          watch(
+            () => pinia.state.value[$id] as UnwrapRef<S>,
+            (state) => {
+              if (options.flush === 'sync' ? isSyncListening : isListening) {
+                callback(
+                  {
+                    storeId: $id,
+                    type: MutationType.direct,
+                    events: debuggerEvents as DebuggerEvent,
+                  },
+                  state
+                )
+              }
+            },
+            assign({}, $subscribeOptions, options)
+          )
+        )
+      }
       const removeSubscription = addSubscription(
         subscriptions,
         callback,
         options.detached,
-        () => stopWatcher()
+        () => {
+          pendingWatchers?.delete(startWatcher)
+          stopWatcher?.()
+        }
       )
-      const stopWatcher = scope.run(() =>
-        watch(
-          () => pinia.state.value[$id] as UnwrapRef<S>,
-          (state) => {
-            if (options.flush === 'sync' ? isSyncListening : isListening) {
-              callback(
-                {
-                  storeId: $id,
-                  type: MutationType.direct,
-                  events: debuggerEvents as DebuggerEvent,
-                },
-                state
-              )
-            }
-          },
-          assign({}, $subscribeOptions, options)
-        )
-      )!
+      if (pendingWatchers) pendingWatchers.add(startWatcher)
+      else startWatcher()
 
       return removeSubscription
     },
@@ -822,6 +833,8 @@ function createSetupStore<
     )
   }
 
+  for (const startWatcher of pendingWatchers) startWatcher()
+  pendingWatchers = undefined
   isListening = true
   isSyncListening = true
   return store

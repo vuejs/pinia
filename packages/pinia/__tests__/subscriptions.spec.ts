@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, defineStore, MutationType, setActivePinia } from '../src'
 import { mount } from '@vue/test-utils'
-import { nextTick, ref } from 'vue'
+import { createApp, nextTick, ref } from 'vue'
 import { mockWarn } from './vitest-mock-warn'
 
 describe('Subscriptions', () => {
@@ -21,6 +21,35 @@ describe('Subscriptions', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia())
+  })
+
+  it('starts subscriptions after plugins finish patching initial state', async () => {
+    const pinia = createPinia()
+    const sync = vi.fn()
+    const queued = vi.fn()
+    pinia.use(({ store }) => {
+      store.$subscribe(sync, { flush: 'sync' })
+      store.$subscribe(queued)
+    })
+    pinia.use(({ store }) => {
+      const userStore = store as ReturnType<typeof useOptionsStore>
+      userStore.$patch({ user: 'Initial' })
+      userStore.$patch((state) => {
+        state.user = 'Restored'
+      })
+    })
+    createApp({}).use(pinia)
+
+    const store = useOptionsStore(pinia)
+    await nextTick()
+    expect(store.user).toBe('Restored')
+    expect(sync).not.toHaveBeenCalled()
+    expect(queued).not.toHaveBeenCalled()
+
+    store.$patch({ user: 'Updated' })
+    await nextTick()
+    expect(sync).toHaveBeenCalledTimes(1)
+    expect(queued).toHaveBeenCalledTimes(1)
   })
 
   describe.each([
