@@ -84,6 +84,8 @@ app.use(pinia)
 const serializedState = stringify(pinia.state.value)
 ```
 
+Insert the exact string returned by `devalue.stringify()` as the script body. It already escapes characters that are unsafe in a script tag. Additional HTML escaping changes the serialized text and prevents `devalue.parse()` from reading it.
+
 Depending on what you are using for SSR, you will set an _initial state_ variable that will be serialized in the HTML. You should also protect yourself from XSS attacks. You can use [other alternatives](https://github.com/sveltejs/devalue#see-also) to `devalue` depending on what you need, e.g. if you can serialize and parse your state with `JSON.stringify()`/`JSON.parse()`, **you could improve your performance by a lot**.
 
 If you are not using Nuxt you will need to handle the serialization and hydration of the state yourself. Here are some examples:
