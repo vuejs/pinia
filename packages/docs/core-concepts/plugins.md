@@ -269,7 +269,7 @@ Everything shown above can be done with typing support, so you don't ever need t
 A Pinia plugin can be typed as follows:
 
 ```ts
-import { PiniaPluginContext } from 'pinia'
+import type { PiniaPluginContext } from 'pinia'
 
 export function myPiniaPlugin(context: PiniaPluginContext) {
   // ...
@@ -282,6 +282,7 @@ When adding new properties to stores, you should also extend the `PiniaCustomPro
 
 ```ts
 import 'pinia'
+import type { Ref } from 'vue'
 import type { Router } from 'vue-router'
 
 declare module 'pinia' {
@@ -364,7 +365,7 @@ declare module 'pinia' {
 When creating new options for `defineStore()`, you should extend the `DefineStoreOptionsBase`. Differently from `PiniaCustomProperties`, it only exposes two generics: the State and the Store type, allowing you to limit what can be defined. For example, you can use the names of the actions:
 
 ```ts
-import 'pinia'
+import type { StoreActions } from 'pinia'
 
 declare module 'pinia' {
   export interface DefineStoreOptionsBase<S, Store> {
@@ -386,7 +387,7 @@ When [using pinia alongside Nuxt](../ssr/nuxt.md), you will have to create a [Nu
 
 ```ts{14-16}
 // plugins/myPiniaPlugin.ts
-import { PiniaPluginContext } from 'pinia'
+import type { PiniaPluginContext } from 'pinia'
 
 function MyPiniaPlugin({ store }: PiniaPluginContext) {
   store.$subscribe((mutation) => {
