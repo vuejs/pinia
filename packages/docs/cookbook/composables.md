@@ -91,6 +91,7 @@ export const useAuthStore = defineStore('auth', {
   hydrate(state, initialState) {
     // in this case we can completely ignore the initial state since we
     // want to read the value from the browser
+    // @ts-expect-error Vue exposes the unwrapped value but accepts a ref assignment.
     state.user = useLocalStorage('pinia/auth/login', 'bob')
   },
 })
