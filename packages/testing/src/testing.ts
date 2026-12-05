@@ -132,11 +132,13 @@ export function createTestingPinia({
       const mergeCollectionsInPlace = Object.keys(store.$state).some(
         (key) => !isRef(rawStore[key])
       )
-      mergeReactiveObjects(
-        store.$state,
-        initialState[store.$id],
-        mergeCollectionsInPlace
-      )
+      // A fixture may alias one collection under several keys. In-place
+      // merging mutates the first target, so later keys must read a snapshot
+      // instead of the already-mutated source.
+      const patchState = mergeCollectionsInPlace
+        ? snapshotCollections(initialState[store.$id])
+        : initialState[store.$id]
+      mergeReactiveObjects(store.$state, patchState, mergeCollectionsInPlace)
     }
   })
 
@@ -199,6 +201,24 @@ export function createTestingPinia({
 
 // Above this, splicing all items would hit the engine argument limit.
 const MAX_SPLICE_LENGTH = 10_000
+
+function snapshotCollections<T extends StateTree>(
+  state: _DeepPartial<T>
+): _DeepPartial<T> {
+  const snapshot = { ...state } as Record<string, unknown>
+  for (const key of Object.keys(snapshot)) {
+    const value = snapshot[key]
+    if (Array.isArray(value)) {
+      // slice preserves sparse holes
+      snapshot[key] = value.slice()
+    } else if (value instanceof Map) {
+      snapshot[key] = new Map(value)
+    } else if (value instanceof Set) {
+      snapshot[key] = new Set(value)
+    }
+  }
+  return snapshot as _DeepPartial<T>
+}
 
 function mergeReactiveObjects<T extends StateTree>(
   target: T,

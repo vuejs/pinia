@@ -281,6 +281,47 @@ describe('Testing: initial state', () => {
     expect(REACTIVE_TAGS).toEqual(['reactive-default'])
   })
 
+  it('uses a stable fixture snapshot when collections alias across keys', () => {
+    const ARR_A = [1]
+    const ARR_B = [2]
+    const MAP_A = new Map([['k', 'a']])
+    const MAP_B = new Map([['k', 'b']])
+    const SET_A = new Set(['a'])
+    const SET_B = new Set(['b'])
+    const useStore = defineStore('aliased-collections', () => ({
+      arrA: reactive(ARR_A),
+      arrB: reactive(ARR_B),
+      mapA: reactive(MAP_A),
+      mapB: reactive(MAP_B),
+      setA: reactive(SET_A),
+      setB: reactive(SET_B),
+    }))
+
+    const store = useStore(
+      createTestingPinia({
+        initialState: {
+          'aliased-collections': {
+            arrA: ARR_B,
+            arrB: ARR_A,
+            mapA: MAP_B,
+            mapB: MAP_A,
+            setA: SET_B,
+            setB: SET_A,
+          },
+        },
+      })
+    )
+
+    expect(store.arrA).toEqual([2])
+    expect(store.arrB).toEqual([1])
+    expect(store.mapA).toEqual(new Map([['k', 'b']]))
+    expect(store.mapB).toEqual(new Map([['k', 'a']]))
+    expect(store.setA).toEqual(new Set(['b']))
+    expect(store.setB).toEqual(new Set(['a']))
+    expect(store.$state.arrA).toEqual([2])
+    expect(store.$state.arrB).toEqual([1])
+  })
+
   it('merges collections in place for a setup store with a state option', () => {
     const useStore = defineStore(
       'setup-with-state-option',
