@@ -322,6 +322,25 @@ describe('Testing: initial state', () => {
     expect(store.$state.arrB).toEqual([1])
   })
 
+  it('keeps a same-raw collection untouched by the snapshot', () => {
+    const rawMap = new Map([['a', 1]])
+    const sizes: number[] = []
+    const useStore = defineStore('same-raw-map', () => {
+      const map = reactive(rawMap)
+      watch(map, () => sizes.push(map.size), { flush: 'sync' })
+      return { map }
+    })
+
+    const store = useStore(
+      createTestingPinia({ initialState: { 'same-raw-map': { map: rawMap } } })
+    )
+
+    expect(sizes).toEqual([])
+    expect(store.map).toEqual(new Map([['a', 1]]))
+    expect(store.$state.map).toEqual(new Map([['a', 1]]))
+    expect(toRaw(store.map)).toBe(rawMap)
+  })
+
   it('merges collections in place for a setup store with a state option', () => {
     const useStore = defineStore(
       'setup-with-state-option',

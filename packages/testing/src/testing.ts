@@ -136,7 +136,7 @@ export function createTestingPinia({
       // merging mutates the first target, so later keys must read a snapshot
       // instead of the already-mutated source.
       const patchState = mergeCollectionsInPlace
-        ? snapshotCollections(initialState[store.$id])
+        ? snapshotCollections(initialState[store.$id], store.$state)
         : initialState[store.$id]
       mergeReactiveObjects(store.$state, patchState, mergeCollectionsInPlace)
     }
@@ -203,11 +203,14 @@ export function createTestingPinia({
 const MAX_SPLICE_LENGTH = 10_000
 
 function snapshotCollections<T extends StateTree>(
-  state: _DeepPartial<T>
+  state: _DeepPartial<T>,
+  target: T
 ): _DeepPartial<T> {
   const snapshot = { ...state } as Record<string, unknown>
   for (const key of Object.keys(snapshot)) {
     const value = snapshot[key]
+    // Keep same-raw values so the merge identity guard stays a no-op.
+    if (toRaw(value) === toRaw(target[key])) continue
     if (Array.isArray(value)) {
       // slice preserves sparse holes
       snapshot[key] = value.slice()
