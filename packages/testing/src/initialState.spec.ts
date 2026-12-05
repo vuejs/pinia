@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { createTestingPinia, TestingOptions } from './testing'
 import { defineStore } from 'pinia'
 import { mount } from '@vue/test-utils'
@@ -7,9 +7,11 @@ import {
   defineComponent,
   effect,
   reactive,
+  readonly,
   ref,
   shallowRef,
   toRaw,
+  watch,
 } from 'vue'
 
 describe('Testing: initial state', () => {
@@ -209,6 +211,123 @@ describe('Testing: initial state', () => {
     expect(store.list).toHaveLength(200_000)
     expect(store.list[199_999]).toBe(199_999)
     expect(store.$state.list).toHaveLength(200_000)
+  })
+
+  it('does not mutate shared collections in options stores', () => {
+    const DEFAULT_ITEMS = ['a', 'b']
+    const DEFAULT_MAP = new Map([['a', 1]])
+    const DEFAULT_SET = new Set(['a'])
+    const useStore = defineStore('options-shared-defaults', {
+      state: () => ({
+        items: DEFAULT_ITEMS,
+        map: DEFAULT_MAP,
+        set: DEFAULT_SET,
+        nested: { tags: DEFAULT_ITEMS },
+      }),
+    })
+    const patchedItems = ['override']
+
+    const store = useStore(
+      createTestingPinia({
+        initialState: {
+          'options-shared-defaults': {
+            items: patchedItems,
+            map: new Map([['b', 2]]),
+            set: new Set(['b']),
+            nested: { tags: ['nested-override'] },
+          },
+        },
+      })
+    )
+
+    expect(store.items).toEqual(['override'])
+    expect(store.nested.tags).toEqual(['nested-override'])
+    expect(toRaw(store.items)).toBe(patchedItems)
+    expect(DEFAULT_ITEMS).toEqual(['a', 'b'])
+    expect(DEFAULT_MAP).toEqual(new Map([['a', 1]]))
+    expect(DEFAULT_SET).toEqual(new Set(['a']))
+
+    store.$reset()
+    expect(store.items).toEqual(['a', 'b'])
+
+    const fresh = useStore(createTestingPinia())
+    expect(fresh.items).toEqual(['a', 'b'])
+    expect(fresh.map).toEqual(new Map([['a', 1]]))
+    expect(fresh.set).toEqual(new Set(['a']))
+  })
+
+  it('does not mutate collections nested in setup store objects', () => {
+    const REF_TAGS = ['ref-default']
+    const REACTIVE_TAGS = ['reactive-default']
+    const useStore = defineStore('nested-collections', () => ({
+      refObj: ref({ tags: REF_TAGS }),
+      reactiveObj: reactive({ tags: REACTIVE_TAGS }),
+    }))
+
+    const store = useStore(
+      createTestingPinia({
+        initialState: {
+          'nested-collections': {
+            refObj: { tags: ['ref-override'] },
+            reactiveObj: { tags: ['reactive-override'] },
+          },
+        },
+      })
+    )
+
+    expect(store.refObj.tags).toEqual(['ref-override'])
+    expect(store.reactiveObj.tags).toEqual(['reactive-override'])
+    expect(REF_TAGS).toEqual(['ref-default'])
+    expect(REACTIVE_TAGS).toEqual(['reactive-default'])
+  })
+
+  it('does not write to readonly collections', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const useStore = defineStore('readonly-collections', () => ({
+      list: readonly(reactive([9])),
+      map: readonly(reactive(new Map([['b', 2]]))),
+      set: readonly(reactive(new Set(['b']))),
+    }))
+
+    const store = useStore(
+      createTestingPinia({
+        initialState: {
+          'readonly-collections': {
+            list: [1, 2],
+            map: new Map([['c', 3]]),
+            set: new Set(['c']),
+          },
+        },
+      })
+    )
+
+    expect(warn).not.toHaveBeenCalled()
+    expect(store.$state.list).toEqual([1, 2])
+    expect(store.$state.map).toEqual(new Map([['c', 3]]))
+    expect(store.$state.set).toEqual(new Set(['c']))
+    // Like Pinia hydration, the readonly store values keep their defaults.
+    expect(store.list).toEqual([9])
+    expect(store.map).toEqual(new Map([['b', 2]]))
+    expect(store.set).toEqual(new Set(['b']))
+    warn.mockRestore()
+  })
+
+  it('hydrates a dense array in one sync watcher notification', () => {
+    const states: number[][] = []
+    const useStore = defineStore('sync-watch', () => {
+      const list = reactive([0])
+      watch(list, () => states.push([...list]), { flush: 'sync' })
+      return { list }
+    })
+
+    const store = useStore(
+      createTestingPinia({
+        initialState: { 'sync-watch': { list: [1, 2, 3] } },
+      })
+    )
+
+    expect(store.list).toEqual([1, 2, 3])
+    expect(states).toEqual([[1, 2, 3]])
   })
 
   it('can set an initial state with no app', () => {

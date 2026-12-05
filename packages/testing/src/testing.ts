@@ -2,6 +2,7 @@ import {
   computed,
   createApp,
   isReactive,
+  isReadonly,
   isRef,
   isShallow,
   toRaw,
@@ -121,9 +122,16 @@ export function createTestingPinia({
   const pinia = createPinia()
 
   // allow adding initial state
-  pinia._p.push(({ store }) => {
+  pinia._p.push(({ store, options }) => {
     if (initialState[store.$id]) {
-      mergeReactiveObjects(store.$state, initialState[store.$id])
+      // Only setup stores share their top-level reactive collections with
+      // `$state`; options stores own their state object and must keep the
+      // replacement semantics used by Pinia hydration.
+      mergeReactiveObjects(
+        store.$state,
+        initialState[store.$id],
+        typeof options.state !== 'function'
+      )
     }
   })
 
@@ -186,39 +194,55 @@ export function createTestingPinia({
 
 function mergeReactiveObjects<T extends StateTree>(
   target: T,
-  patchToApply: _DeepPartial<T>
+  patchToApply: _DeepPartial<T>,
+  mergeCollectionsInPlace = false
 ): T {
   // no need to go through symbols because they cannot be serialized anyway
   for (const key in patchToApply) {
     if (!Object.hasOwn(patchToApply, key)) continue
     const subPatch = patchToApply[key]
     const targetValue = target[key]
-    // Setup store reactive collections are shared with the state tree, so
-    // replacing them would leave the store and `$state` out of sync. Mutate
-    // them in place instead, like store hydration does.
+    // Top-level setup store reactive collections are shared with the state
+    // tree, so replacing them would leave the store and `$state` out of sync.
+    // Mutate them in place instead, like store hydration does. Options stores
+    // and nested collections keep replacement semantics.
     const rawTargetValue = toRaw(target)[key]
-    if (isReactive(targetValue) && !isRef(rawTargetValue)) {
+    if (
+      mergeCollectionsInPlace &&
+      isReactive(targetValue) &&
+      !isReadonly(targetValue) &&
+      !isRef(rawTargetValue)
+    ) {
       const current = targetValue as any
       const patch = subPatch as any
       // A patch that is the same raw collection already has the desired
       // contents; clearing it here would empty the source we read from.
       if (toRaw(current) === toRaw(patch)) continue
       if (current instanceof Map && patch instanceof Map) {
+        // shortcut: Map has no bulk mutation API, so sync watchers still fire
+        // per size change. Upgrade if Vue exposes batched reactive triggers.
         current.clear()
         patch.forEach((value, mapKey) => current.set(mapKey, value))
         continue
       } else if (current instanceof Set && patch instanceof Set) {
+        // shortcut: Set has no bulk mutation API, so sync watchers still fire
+        // per size change. Upgrade if Vue exposes batched reactive triggers.
         current.clear()
         patch.forEach((value) => current.add(value))
         continue
       } else if (Array.isArray(current) && Array.isArray(patch)) {
-        // Avoid spreading the patch into splice(): large fixtures exceed the
-        // engine's argument limit. Push would also compact sparse holes.
-        current.length = 0
-        current.length = patch.length
-        patch.forEach((value, index) => {
-          current[index] = value
-        })
+        // One splice gives sync watchers the final array instead of every
+        // intermediate index. Huge or sparse patches still need indexed writes
+        // (argument limit; forEach skips holes so sparse length is preserved).
+        if (patch.length <= 10_000 && isDenseArray(patch)) {
+          current.splice(0, current.length, ...patch)
+        } else {
+          current.length = 0
+          current.length = patch.length
+          patch.forEach((value, index) => {
+            current[index] = value
+          })
+        }
         continue
       }
     }
@@ -241,6 +265,13 @@ function mergeReactiveObjects<T extends StateTree>(
   }
 
   return target
+}
+
+function isDenseArray(array: unknown[]): boolean {
+  for (let index = 0; index < array.length; index++) {
+    if (!(index in array)) return false
+  }
+  return true
 }
 
 function isPlainObject<S extends StateTree>(value: S | unknown): value is S
