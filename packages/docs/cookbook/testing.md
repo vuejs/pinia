@@ -140,7 +140,7 @@ const wrapper = mount(Counter, {
   },
 })
 
-const store = useSomeStore() // uses the testing pinia!
+const store = useCounterStore() // uses the testing pinia!
 store.n // 20
 ```
 
