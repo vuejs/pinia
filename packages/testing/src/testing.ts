@@ -122,15 +122,20 @@ export function createTestingPinia({
   const pinia = createPinia()
 
   // allow adding initial state
-  pinia._p.push(({ store, options }) => {
+  pinia._p.push(({ store }) => {
     if (initialState[store.$id]) {
-      // Only setup stores share their top-level reactive collections with
-      // `$state`; options stores own their state object and must keep the
-      // replacement semantics used by Pinia hydration.
+      // Options stores expose every `$state` key as a ref on the raw store;
+      // setup stores expose reactive collections directly. Only setup stores
+      // share those collections with `$state` and need in-place merging.
+      // Don't infer this from `options.state`: a setup store can pass it too.
+      const rawStore = toRaw(store) as Record<string, unknown>
+      const mergeCollectionsInPlace = Object.keys(store.$state).some(
+        (key) => !isRef(rawStore[key])
+      )
       mergeReactiveObjects(
         store.$state,
         initialState[store.$id],
-        typeof options.state !== 'function'
+        mergeCollectionsInPlace
       )
     }
   })
@@ -192,6 +197,9 @@ export function createTestingPinia({
   return pinia as TestingPinia
 }
 
+// Above this, splicing all items would hit the engine argument limit.
+const MAX_SPLICE_LENGTH = 10_000
+
 function mergeReactiveObjects<T extends StateTree>(
   target: T,
   patchToApply: _DeepPartial<T>,
@@ -234,7 +242,7 @@ function mergeReactiveObjects<T extends StateTree>(
         // One splice gives sync watchers the final array instead of every
         // intermediate index. Huge or sparse patches still need indexed writes
         // (argument limit; forEach skips holes so sparse length is preserved).
-        if (patch.length <= 10_000 && isDenseArray(patch)) {
+        if (patch.length <= MAX_SPLICE_LENGTH && isDenseArray(patch)) {
           current.splice(0, current.length, ...patch)
         } else {
           current.length = 0

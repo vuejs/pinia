@@ -281,6 +281,24 @@ describe('Testing: initial state', () => {
     expect(REACTIVE_TAGS).toEqual(['reactive-default'])
   })
 
+  it('merges collections in place for a setup store with a state option', () => {
+    const useStore = defineStore(
+      'setup-with-state-option',
+      () => ({ list: reactive([1]) }),
+      // Not part of the public setup-store options type, but possible in JS.
+      { state: () => ({}) } as any
+    )
+
+    const store = useStore(
+      createTestingPinia({
+        initialState: { 'setup-with-state-option': { list: [9] } },
+      })
+    )
+
+    expect(store.$state.list).toEqual([9])
+    expect(store.list).toBe(store.$state.list)
+  })
+
   it('does not write to readonly collections', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const useStore = defineStore('readonly-collections', () => ({
