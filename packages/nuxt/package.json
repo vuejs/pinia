@@ -45,16 +45,16 @@
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s --commit-path . -l @pinia/nuxt -r 1"
   },
   "dependencies": {
-    "@nuxt/kit": "^4.7.0"
+    "@nuxt/kit": "^4.7.1"
   },
   "devDependencies": {
     "@nuxt/module-builder": "1.0.4",
-    "@nuxt/schema": "^4.7.0",
+    "@nuxt/schema": "^4.7.1",
     "@nuxt/test-utils": "^4.4.0",
-    "nuxt": "^4.7.0",
+    "nuxt": "^4.7.1",
     "pinia": "workspace:^",
     "typescript": "^5.9.3",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.0"
   },
   "peerDependencies": {
     "pinia": "workspace:^"
