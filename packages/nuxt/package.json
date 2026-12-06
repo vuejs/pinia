@@ -53,7 +53,7 @@
     "@nuxt/test-utils": "^4.4.0",
     "nuxt": "^4.7.1",
     "pinia": "workspace:^",
-    "typescript": "^5.9.3",
+    "typescript": "~6.0.3",
     "vue-tsc": "^3.4.0"
   },
   "peerDependencies": {
