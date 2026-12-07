@@ -219,6 +219,7 @@ While Composition API is not for everyone, the `setup()` hook can make using Pin
 
 ```vue
 <script>
+import { defineComponent } from 'vue'
 import { useCounterStore } from '../stores/counter'
 
 export default defineComponent({
