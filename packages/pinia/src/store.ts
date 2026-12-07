@@ -444,7 +444,16 @@ function createSetupStore<
     _p: pinia,
     // _s: scope,
     $id,
-    $onAction: addSubscription.bind(null, actionSubscriptions),
+    $onAction(callback, detached) {
+      // same as $subscribe(): the Set keeps a single entry per callback
+      if (actionSubscriptions.has(callback)) {
+        if (__DEV__) {
+          diagnostics.PINIA_R1009({ id: $id })
+        }
+        return noop
+      }
+      return addSubscription(actionSubscriptions, callback, detached)
+    },
     $patch,
     $reset,
     $subscribe(callback, options = {}) {

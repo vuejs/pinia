@@ -2,8 +2,11 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, defineStore, setActivePinia } from '../src'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { mockWarn } from './vitest-mock-warn'
 
 describe('Subscriptions', () => {
+  mockWarn()
+
   const useStore = () => {
     // create a new store
     setActivePinia(createPinia())
@@ -241,5 +244,57 @@ describe('Subscriptions', () => {
       expect(spy1).toHaveBeenCalledTimes(2)
       expect(spy2).toHaveBeenCalledTimes(3)
     })
+
+    it('keeps a callback added twice when the duplicate is unmounted', async () => {
+      const pinia = createPinia()
+      const spy = vi.fn()
+      const Comp = {
+        setup() {
+          useStore().$onAction(spy)
+        },
+        template: `<p/>`,
+      }
+
+      const first = mount(Comp, { global: { plugins: [pinia] } })
+      const second = mount(Comp, { global: { plugins: [pinia] } })
+      expect('passed to "$onAction()"').toHaveBeenWarnedTimes(1)
+
+      const store = useStore()
+      store.changeName('Cleiton')
+      expect(spy).toHaveBeenCalledTimes(1)
+
+      // the duplicate was ignored, so unmounting it must not remove the
+      // callback added by the component that is still mounted
+      second.unmount()
+      await nextTick()
+      store.changeName('other')
+      expect(spy).toHaveBeenCalledTimes(2)
+
+      first.unmount()
+      await nextTick()
+      store.changeName('again')
+      expect(spy).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('ignores a callback added twice and warns', () => {
+    const spy = vi.fn()
+    const unsub1 = store.$onAction(spy)
+    const unsub2 = store.$onAction(spy)
+
+    expect('passed to "$onAction()"').toHaveBeenWarnedTimes(1)
+
+    store.direct('once')
+    expect(spy).toHaveBeenCalledTimes(1)
+
+    // the second call returned a noop, so it does not unsubscribe anything
+    unsub2()
+    store.direct('after-unsub2')
+    expect(spy).toHaveBeenCalledTimes(2)
+
+    // unsubscribing the original removes the single subscription
+    unsub1()
+    store.direct('after-unsub1')
+    expect(spy).toHaveBeenCalledTimes(2)
   })
 })

@@ -53,5 +53,11 @@ export const diagnostics = /*#__PURE__*/ defineDiagnostics({
       fix: 'Avoid keeping references to disposed stores. Call the useStore() function again to get the current store.',
       docs: 'https://pinia.vuejs.org/api/pinia/interfaces/StoreWithState.html#-dispose-',
     },
+    PINIA_R1009: {
+      why: (p: { id: string }) =>
+        `The same callback was passed to "$onAction()" of store "${p.id}" more than once. Subscriptions are deduplicated, so the duplicate is ignored.`,
+      fix: 'Subscribe each callback only once. If you need to resubscribe, call the returned function to remove the previous subscription first, or create a new function.',
+      docs: 'https://pinia.vuejs.org/core-concepts/actions.html#Subscribing-to-actions',
+    },
   },
 })
