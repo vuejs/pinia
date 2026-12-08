@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@chenfengyuan/vue-countdown": "^2.1.3",
-    "@vueuse/core": "^14.4.0",
+    "@vueuse/core": "^15.1.0",
     "pinia": "workspace:*",
     "typedoc-vitepress-theme": "^1.1.4",
     "vitepress": "1.6.4",
