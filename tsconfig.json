@@ -13,18 +13,17 @@
     "packages/nuxt"
   ],
   "compilerOptions": {
-    "baseUrl": ".",
     "rootDir": ".",
     "outDir": "dist",
     "sourceMap": false,
     "noEmit": true,
     "paths": {
-      "@pinia/*": ["packages/*/src"],
-      "pinia": ["packages/pinia/src"]
+      "@pinia/*": ["./packages/*/src"],
+      "pinia": ["./packages/pinia/src"]
     },
     "target": "esnext",
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "allowJs": false,
     "skipLibCheck": true,
     "noUnusedLocals": true,

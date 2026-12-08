@@ -13,7 +13,6 @@
     "**/*.spec.ts"
   ],
   "compilerOptions": {
-    "baseUrl": ".",
     "rootDir": "..",
     "outDir": "dist",
     "sourceMap": false,

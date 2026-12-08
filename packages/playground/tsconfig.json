@@ -10,7 +10,7 @@
     "sourceMap": true,
     "esModuleInterop": true,
     "lib": ["esnext", "dom"],
-    "types": ["vite/client"],
+    "types": ["node", "vite/client"],
     "paths": {
       "pinia": ["../pinia/src/index.ts"]
     }
