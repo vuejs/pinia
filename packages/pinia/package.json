@@ -61,7 +61,7 @@
   "devDependencies": {
     "@vue/devtools-api": "^8.2.1",
     "@vue/test-utils": "^2.6.0",
-    "tsdown": "^0.22.14"
+    "tsdown": "^0.23.8"
   },
   "peerDependencies": {
     "@vue/devtools-api": "^8.2.1",
@@ -75,8 +75,5 @@
     "typescript": {
       "optional": true
     }
-  },
-  "inlinedDependencies": {
-    "nostics": "1.4.0"
   }
 }
