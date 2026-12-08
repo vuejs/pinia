@@ -61,6 +61,20 @@ pinia.use(myPiniaPlugin)
 
 Plugins are only applied to stores created **after the plugins themselves, and after `pinia` is passed to the app**, otherwise they won't be applied.
 
+## Applying a Plugin to a Specific Store
+
+Use `store.$id` to match the ID passed to `defineStore()`. For example, this plugin logs actions only for the `cart` store:
+
+```js
+pinia.use(({ store }) => {
+  if (store.$id !== 'cart') return
+
+  store.$onAction(({ name }) => {
+    console.log('Cart action:', name)
+  })
+})
+```
+
 ## Augmenting a Store
 
 You can add properties to every store by simply returning an object of them in a plugin:
