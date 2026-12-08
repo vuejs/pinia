@@ -40,6 +40,8 @@ export default defineConfig({
     },
     typecheck: {
       enabled: true,
+      // test-dts checks the built types, see `pnpm test:dts`
+      exclude: ['**/node_modules/**', '**/test-dts/**'],
     },
     coverage: {
       enabled: true,
@@ -53,8 +55,9 @@ export default defineConfig({
       ],
       exclude: [
         '**/src/index.ts',
+        '**/*.{test,spec}.ts',
         '**/*.test-d.ts',
-        'packages/pinia/src/devtools',
+        'packages/pinia/src/devtools/**',
         'packages/pinia/src/hmr.ts',
       ],
     },

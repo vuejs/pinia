@@ -44,11 +44,11 @@
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s --commit-path . -l @pinia/testing -r 1"
   },
   "dependencies": {
-    "nostics": "^1.2.0"
+    "nostics": "^1.4.0"
   },
   "devDependencies": {
     "pinia": "workspace:*",
-    "tsdown": "^0.22.14"
+    "tsdown": "^0.23.8"
   },
   "peerDependencies": {
     "pinia": ">=4.1.0"
