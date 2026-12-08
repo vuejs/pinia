@@ -15,12 +15,12 @@
     "pinia": "workspace:*",
     "swrv": "^1.2.0",
     "vue-promised": "^2.2.0",
-    "vue-router": "^5.2.0"
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^6.0.8",
-    "vite": "^8.2.2",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.1",
     "vite-plugin-vue-devtools": "^8.2.1",
-    "vue-tsc": "^3.3.11"
+    "vue-tsc": "^3.4.1"
   }
 }
