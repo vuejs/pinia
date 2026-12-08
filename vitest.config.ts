@@ -40,6 +40,8 @@ export default defineConfig({
     },
     typecheck: {
       enabled: true,
+      // test-dts checks the built types, see `pnpm test:dts`
+      exclude: ['**/node_modules/**', '**/test-dts/**'],
     },
     coverage: {
       enabled: true,
