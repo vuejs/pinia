@@ -354,14 +354,14 @@ function createSetupStore<
     scope.stop()
     subscriptions.clear()
     actionSubscriptions.clear()
-    if (__DEV__) {
-      const registeredStore = pinia._s.get($id)
-      // the store may have been replaced by a new one with the same id
-      if (registeredStore && registeredStore !== store) {
-        diagnostics.PINIA_R1008({ id: $id })
-      }
+    const registeredStore = pinia._s.get($id)
+    if (registeredStore === store) {
+      pinia._s.delete($id)
+    } else if (__DEV__ && registeredStore) {
+      // the store may have been replaced by a new one with the same id,
+      // which disposing this old instance should not unregister
+      diagnostics.PINIA_R1008({ id: $id })
     }
-    pinia._s.delete($id)
   }
 
   /**

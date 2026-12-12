@@ -334,10 +334,12 @@ describe('Store', () => {
 
     const store = useStore(pinia)
     store.$dispose()
-    useStore(pinia)
+    const newStore = useStore(pinia)
     store.$dispose()
 
     expect('PINIA_R1008').toHaveBeenWarnedTimes(1)
+    // disposing the old instance does not unregister the new store
+    expect(useStore(pinia)).toBe(newStore)
   })
 
   it('does not warn when disposed twice without a newer store', () => {
