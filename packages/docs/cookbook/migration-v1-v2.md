@@ -160,7 +160,7 @@ Then adapt your `nuxt.config.js` and your `tsconfig.json` if you are using TypeS
 
 ```js
 // nuxt.config.js
-module.exports {
+module.exports = {
   buildModules: [
     '@nuxtjs/composition-api/module',
     'pinia/nuxt', // [!code --]
@@ -172,11 +172,13 @@ module.exports {
 ```json
 // tsconfig.json
 {
-  "types": [
-    // ...
-    "pinia/nuxt/types" // [!code --]
-    "@pinia/nuxt" // [!code ++]
-  ]
+  "compilerOptions": {
+    "types": [
+      // ...
+      "pinia/nuxt/types" // [!code --]
+      "@pinia/nuxt" // [!code ++]
+    ]
+  }
 }
 ```
 
