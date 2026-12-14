@@ -113,7 +113,12 @@ export const useCounterStore = defineStore('counter', {
 _Getters_ are just _computed_ properties behind the scenes, so it's not possible to pass any parameters to them. However, you can return a function from the _getter_ to accept any arguments:
 
 ```js
-export const useStore = defineStore('main', {
+import { defineStore } from 'pinia'
+
+export const useUserListStore = defineStore('users', {
+  state: () => ({
+    users: [{ id: 2, name: 'Ada' }],
+  }),
   getters: {
     getUserById: (state) => {
       return (userId) => state.users.find((user) => user.id === userId)
@@ -122,7 +127,7 @@ export const useStore = defineStore('main', {
 })
 ```
 
-and use in component:
+Then use the getter in a component:
 
 ```vue
 <script setup>
@@ -136,7 +141,7 @@ const { getUserById } = storeToRefs(userList)
 </script>
 
 <template>
-  <p>User 2: {{ getUserById(2) }}</p>
+  <p>User 2: {{ getUserById(2)?.name }}</p>
 </template>
 ```
 
