@@ -34,6 +34,14 @@ describe('Nuxt', async () => {
     expect(html).toContain('skipHydrate-wrapped state is correct')
   })
 
+  it('serializes the state when another app instance is current in app:rendered', async () => {
+    const html = await $fetch<string>('/app-rendered-race')
+    const payload = html.match(
+      /<script[^>]+id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s
+    )
+    expect(payload?.[1]).toContain('"pinia"')
+  })
+
   it('can auto import from layers', async () => {
     expect(await $fetch('/')).toContain('Layer store: 0')
   })
