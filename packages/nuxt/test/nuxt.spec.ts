@@ -34,7 +34,28 @@ describe('Nuxt', async () => {
     expect(html).toContain('skipHydrate-wrapped state is correct')
   })
 
+  // https://github.com/vuejs/pinia/pull/3253
+  it('serializes the state of concurrent requests', async () => {
+    const pagesWithoutState: string[] = []
+    // the delay that triggers the bug depends on Nuxt and Vue internals
+    for (let delay = 0; delay <= 40; delay++) {
+      const storePage = `/concurrent/store?key=${delay}`
+      const [, html] = await Promise.all([
+        $fetch(`/concurrent/other?key=${delay}&delay=${delay}`),
+        $fetch<string>(storePage),
+      ])
+      if (!getNuxtPayload(html).includes('"pinia"')) {
+        pagesWithoutState.push(storePage)
+      }
+    }
+    expect(pagesWithoutState).toEqual([])
+  })
+
   it('can auto import from layers', async () => {
     expect(await $fetch('/')).toContain('Layer store: 0')
   })
 })
+
+function getNuxtPayload(html: string) {
+  return html.match(/<script[^>]+id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s)![1]
+}
