@@ -1,3 +1,9 @@
+## [1.0.4](https://github.com/vuejs/pinia/compare/%40pinia%2Fnuxt%401.0.3...%40pinia%2Fnuxt%401.0.4) (2026-12-16)
+
+### Bug Fixes
+
+- **nuxt:** use the plugin's own nuxtApp in app:rendered ([#3253](https://github.com/vuejs/pinia/issues/3253)) ([7965a1e](https://github.com/vuejs/pinia/commit/7965a1e909f363d283acbe46e1cadf74cd671dec))
+
 ## [1.0.3](https://github.com/vuejs/pinia/compare/%40pinia%2Fnuxt%401.0.2...%40pinia%2Fnuxt%401.0.3) (2026-10-14)
 
 ### Bug Fixes

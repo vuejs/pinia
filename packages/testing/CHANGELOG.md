@@ -1,3 +1,9 @@
+## [2.0.3](https://github.com/vuejs/pinia/compare/%40pinia%2Ftesting%402.0.2...%40pinia%2Ftesting%402.0.3) (2026-12-16)
+
+### Bug Fixes
+
+- **testing:** restore overridden getters that have subscribers ([#3201](https://github.com/vuejs/pinia/issues/3201)) ([855b71b](https://github.com/vuejs/pinia/commit/855b71be1a9a9ffad3630fb84a69545faf6c563a))
+
 ## [2.0.2](https://github.com/vuejs/pinia/compare/%40pinia%2Ftesting%402.0.1...%40pinia%2Ftesting%402.0.2) (2026-10-14)
 
 ### Bug Fixes

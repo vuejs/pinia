@@ -1,3 +1,14 @@
+## [4.1.1](https://github.com/vuejs/pinia/compare/v4.1.0...v4.1.1) (2026-12-16)
+
+### Bug Fixes
+
+- **devtools:** prevent prototype pollution on import ([#3207](https://github.com/vuejs/pinia/issues/3207)) ([cc4f2bc](https://github.com/vuejs/pinia/commit/cc4f2bc9b0936421e7c7e330c0b34ef5fe4a590d))
+- **hmr:** handle properties that change kind ([#3203](https://github.com/vuejs/pinia/issues/3203)) ([1982183](https://github.com/vuejs/pinia/commit/19821839c792d788b483cf7f41bb98190a51c402))
+- resolve @typescript-eslint/unbound-method false positive for store actions ([#3195](https://github.com/vuejs/pinia/issues/3195)) ([e38ea9e](https://github.com/vuejs/pinia/commit/e38ea9e4ba851e8d572aca30122de6e008be6ead))
+- **store:** truncate reactive arrays on setup store hydration ([#3179](https://github.com/vuejs/pinia/issues/3179)) ([f6cd52d](https://github.com/vuejs/pinia/commit/f6cd52d353d69f8dfe7df3dd4cbb96d5782c4ca1))
+- **types:** exclude once from subscription options ([#3205](https://github.com/vuejs/pinia/issues/3205)) ([8e8dab1](https://github.com/vuejs/pinia/commit/8e8dab19ea35b4901e90c5c416e5c0fd4c9342ff))
+- **types:** only expose selected actions in mapActions ([#3209](https://github.com/vuejs/pinia/issues/3209)) ([3369b96](https://github.com/vuejs/pinia/commit/3369b968d47b5d52a47de5d39ba9d6a0e79f6a80))
+
 # [4.1.0](https://github.com/vuejs/pinia/compare/v4.0.3...v4.1.0) (2026-10-14)
 
 ### Bug Fixes
