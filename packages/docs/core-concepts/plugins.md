@@ -377,7 +377,7 @@ declare module 'pinia' {
 
 :::tip
 
-There is also a `StoreGetters` type to extract the _getters_ from a Store type. You can also extend the options of _setup stores_ or _option stores_ **only** by extending the types `DefineStoreOptions` and `DefineSetupStoreOptions` respectively.
+There is also a `StoreGetters` type to extract the _getters_ from a Store type. You can also extend the options of _option stores_ or _setup stores_ **only** by extending the types `DefineStoreOptions` and `DefineSetupStoreOptions` respectively.
 
 :::
 
