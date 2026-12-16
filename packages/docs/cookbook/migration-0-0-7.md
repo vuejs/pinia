@@ -14,7 +14,7 @@ You no longer access the store state via a `state` property, you can directly ac
 Given a store defined with:
 
 ```js
-const useStore({
+const useStore = defineStore({
   id: 'main',
   state: () => ({ count: 0 })
 })
@@ -26,7 +26,7 @@ Do
  const store = useStore()
 
 -store.state.count++
-+store.count.++
++store.count++
 ```
 
 You can still access the whole store state with `$state` when needed:
