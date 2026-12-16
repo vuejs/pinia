@@ -50,7 +50,7 @@
   "devDependencies": {
     "@nuxt/module-builder": "1.0.4",
     "@nuxt/schema": "^4.7.1",
-    "@nuxt/test-utils": "^4.4.0",
+    "@nuxt/test-utils": "^4.5.0",
     "nuxt": "^4.7.1",
     "pinia": "workspace:^",
     "typescript": "^6.0.3",

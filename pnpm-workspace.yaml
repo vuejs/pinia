@@ -7,3 +7,14 @@ allowBuilds:
   simple-git-hooks: true
   vue-demi: true
   '@parcel/watcher': false
+permissions:
+  nostics:
+    skills: [nostics]
+  tsdown:
+    skills: false
+skills:
+  dirs:
+    - .agents/skills
+    - .claude/skills
+minimumReleaseAgeExclude:
+  - '@babel/helpers@7.29.20'
