@@ -311,7 +311,7 @@ Actions are automatically spied but type-wise, they are still the regular action
 import type { Mock } from 'vitest'
 import type { Store, StoreDefinition } from 'pinia'
 
-function mockedStore<TStoreDef extends () => unknown>(
+export function mockedStore<TStoreDef extends () => unknown>(
   useStore: TStoreDef
 ): TStoreDef extends StoreDefinition<
   infer Id,
@@ -338,9 +338,12 @@ function mockedStore<TStoreDef extends () => unknown>(
 This can be used in tests to get a correctly typed store:
 
 ```ts
+import { createTestingPinia } from '@pinia/testing'
+import { vi } from 'vitest'
 import { mockedStore } from './mockedStore'
 import { useSomeStore } from '@/stores/myStore'
 
+createTestingPinia({ createSpy: vi.fn })
 const store = mockedStore(useSomeStore)
 // typed!
 store.someAction.mockResolvedValue('some value')
