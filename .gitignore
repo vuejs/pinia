@@ -19,3 +19,5 @@ yalc.lock
 .vitepress/cache
 tsconfig.vitest-temp.json
 .osgrep
+.agents/skills
+.claude/skills
