@@ -79,7 +79,7 @@ const storeModule: Module<State, RootState> = {
         // read the state from another module named `auth`
         ...rootState.auth.preferences,
         // read a getter from a namespaced module called `email` nested under `auth`
-        ...rootGetters['auth/email'].details,
+        ...rootGetters['auth/email/details'],
       }
     },
   },
@@ -149,7 +149,7 @@ export const useAuthUserStore = defineStore('authUser', {
       //   ...state,
       //   fullName: this.fullName,
       //   ...vuexStore.state.auth.preferences,
-      //   ...vuexStore.getters['auth/email'].details
+      //   ...vuexStore.getters['auth/email/details']
       // }
     },
   },
