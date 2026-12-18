@@ -376,7 +376,7 @@ declare module 'pinia' {
 
 :::tip
 
-还有一个可以从一个 store 类型中提取 _getter_ 的 `StoreGetters` 类型。你也可以且**只可以**通过扩展 `DefineStoreOptions` 或 `DefineSetupStoreOptions` 类型来扩展 _setup store_ 或 _option store_ 的选项。
+还有一个可以从一个 store 类型中提取 _getter_ 的 `StoreGetters` 类型。你也可以且**只可以**通过扩展 `DefineSetupStoreOptions` 或 `DefineStoreOptions` 类型来扩展 _setup store_ 或 _option store_ 的选项。
 
 :::
 
