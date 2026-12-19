@@ -598,4 +598,25 @@ describe('State', () => {
       expect(main.items).toEqual([4])
     })
   })
+
+  it('keeps setup defaults for keys missing from the existing state', () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    pinia.state.value.s = { a: 1 }
+    const useStore = defineStore('s', () => ({
+      a: ref(0),
+      b: ref(5),
+      arr: reactive([1, 2]),
+      set: reactive(new Set([1])),
+      map: reactive(new Map([[1, 1]])),
+    }))
+    const store = useStore()
+    expect(store.a).toBe(1)
+    expect(store.b).toBe(5)
+    expect(store.arr).toEqual([1, 2])
+    expect([...store.set]).toEqual([1])
+    expect([...store.map]).toEqual([[1, 1]])
+    expect(pinia.state.value.s.b).toBe(5)
+    expect(pinia.state.value.s.arr).toEqual([1, 2])
+  })
 })
