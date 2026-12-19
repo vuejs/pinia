@@ -10,6 +10,7 @@ import {
   UnwrapRef,
   markRaw,
   isRef,
+  isReadonly,
   isShallow,
   isReactive,
   effectScope,
@@ -677,6 +678,29 @@ function createSetupStore<
               // ensure reactivity
               if (isShallow(newStoreProperty)) {
                 triggerRef(newStoreProperty)
+              }
+            } else if (
+              !isReadonly(newStoreProperty) &&
+              ((Array.isArray(newStoreProperty) &&
+                Array.isArray(oldStateSource)) ||
+                (newStoreProperty instanceof Map &&
+                  oldStateSource instanceof Map) ||
+                (newStoreProperty instanceof Set &&
+                  oldStateSource instanceof Set))
+            ) {
+              // Updated actions and getters still close over the new collection.
+              if (toRaw(newStateTarget) !== toRaw(oldStateSource)) {
+                if (Array.isArray(oldStateSource)) {
+                  newStateTarget.length = 0
+                  newStateTarget.length = oldStateSource.length
+                  assign(newStateTarget, oldStateSource)
+                } else {
+                  newStateTarget.clear()
+                  mergeReactiveObjects<typeof oldStateSource>(
+                    newStateTarget,
+                    oldStateSource
+                  )
+                }
               }
             } else {
               // transfer the ref
