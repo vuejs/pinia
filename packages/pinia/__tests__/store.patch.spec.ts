@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { effect, reactive, ref, shallowRef } from 'vue'
+import { effect, reactive, ref, shallowRef, toRaw } from 'vue'
 import { createPinia, defineStore, Pinia, setActivePinia } from '../src'
 
 describe('store.$patch', () => {
@@ -226,5 +226,20 @@ describe('store.$patch', () => {
 
     expect(store.counter.count).toBe(1)
     expect(spy).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores __proto__ keys in the patch', () => {
+    const store = useStore()
+    store.$patch(JSON.parse('{"nested":{"__proto__":{"polluted":true}}}'))
+    expect((store.nested as any).polluted).toBeUndefined()
+    expect(Object.getPrototypeOf(toRaw(store.nested))).toBe(Object.prototype)
+  })
+
+  it('ignores __proto__ keys when hydrating setup stores', () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    pinia.state.value.b = JSON.parse('{"o":{"__proto__":{"x":1}}}')
+    const store = defineStore('b', () => ({ o: reactive<any>({}) }))()
+    expect(store.o.x).toBeUndefined()
   })
 })
