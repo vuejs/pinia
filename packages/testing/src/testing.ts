@@ -2,6 +2,7 @@ import {
   computed,
   createApp,
   isReactive,
+  isReadonly,
   isRef,
   isShallow,
   toRaw,
@@ -123,7 +124,21 @@ export function createTestingPinia({
   // allow adding initial state
   pinia._p.push(({ store }) => {
     if (initialState[store.$id]) {
-      mergeReactiveObjects(store.$state, initialState[store.$id])
+      // Options stores expose every `$state` key as a ref on the raw store;
+      // setup stores expose reactive collections directly. Only setup stores
+      // share those collections with `$state` and need in-place merging.
+      // Don't infer this from `options.state`: a setup store can pass it too.
+      const rawStore = toRaw(store) as Record<string, unknown>
+      const mergeCollectionsInPlace = Object.keys(store.$state).some(
+        (key) => !isRef(rawStore[key])
+      )
+      // A fixture may alias one collection under several keys. In-place
+      // merging mutates the first target, so later keys must read a snapshot
+      // instead of the already-mutated source.
+      const patchState = mergeCollectionsInPlace
+        ? snapshotCollections(initialState[store.$id], store.$state)
+        : initialState[store.$id]
+      mergeReactiveObjects(store.$state, patchState, mergeCollectionsInPlace)
     }
   })
 
@@ -184,15 +199,84 @@ export function createTestingPinia({
   return pinia as TestingPinia
 }
 
+// Above this, splicing all items would hit the engine argument limit.
+const MAX_SPLICE_LENGTH = 10_000
+
+function snapshotCollections<T extends StateTree>(
+  state: _DeepPartial<T>,
+  target: T
+): _DeepPartial<T> {
+  const snapshot = { ...state } as Record<string, unknown>
+  for (const key of Object.keys(snapshot)) {
+    const value = snapshot[key]
+    // Keep same-raw values so the merge identity guard stays a no-op.
+    if (toRaw(value) === toRaw(target[key])) continue
+    if (Array.isArray(value)) {
+      // slice preserves sparse holes
+      snapshot[key] = value.slice()
+    } else if (value instanceof Map) {
+      snapshot[key] = new Map(value)
+    } else if (value instanceof Set) {
+      snapshot[key] = new Set(value)
+    }
+  }
+  return snapshot as _DeepPartial<T>
+}
+
 function mergeReactiveObjects<T extends StateTree>(
   target: T,
-  patchToApply: _DeepPartial<T>
+  patchToApply: _DeepPartial<T>,
+  mergeCollectionsInPlace = false
 ): T {
   // no need to go through symbols because they cannot be serialized anyway
   for (const key in patchToApply) {
     if (!Object.hasOwn(patchToApply, key)) continue
     const subPatch = patchToApply[key]
     const targetValue = target[key]
+    // Top-level setup store reactive collections are shared with the state
+    // tree, so replacing them would leave the store and `$state` out of sync.
+    // Mutate them in place instead, like store hydration does. Options stores
+    // and nested collections keep replacement semantics.
+    const rawTargetValue = toRaw(target)[key]
+    if (
+      mergeCollectionsInPlace &&
+      isReactive(targetValue) &&
+      !isReadonly(targetValue) &&
+      !isRef(rawTargetValue)
+    ) {
+      const current = targetValue as any
+      const patch = subPatch as any
+      // A patch that is the same raw collection already has the desired
+      // contents; clearing it here would empty the source we read from.
+      if (toRaw(current) === toRaw(patch)) continue
+      if (current instanceof Map && patch instanceof Map) {
+        // shortcut: Map has no bulk mutation API, so sync watchers still fire
+        // per size change. Upgrade if Vue exposes batched reactive triggers.
+        current.clear()
+        patch.forEach((value, mapKey) => current.set(mapKey, value))
+        continue
+      } else if (current instanceof Set && patch instanceof Set) {
+        // shortcut: Set has no bulk mutation API, so sync watchers still fire
+        // per size change. Upgrade if Vue exposes batched reactive triggers.
+        current.clear()
+        patch.forEach((value) => current.add(value))
+        continue
+      } else if (Array.isArray(current) && Array.isArray(patch)) {
+        // One splice gives sync watchers the final array instead of every
+        // intermediate index. Huge or sparse patches still need indexed writes
+        // (argument limit; forEach skips holes so sparse length is preserved).
+        if (patch.length <= MAX_SPLICE_LENGTH && isDenseArray(patch)) {
+          current.splice(0, current.length, ...patch)
+        } else {
+          current.length = 0
+          current.length = patch.length
+          patch.forEach((value, index) => {
+            current[index] = value
+          })
+        }
+        continue
+      }
+    }
     if (
       isPlainObject(targetValue) &&
       isPlainObject(subPatch) &&
@@ -212,6 +296,13 @@ function mergeReactiveObjects<T extends StateTree>(
   }
 
   return target
+}
+
+function isDenseArray(array: unknown[]): boolean {
+  for (let index = 0; index < array.length; index++) {
+    if (!(index in array)) return false
+  }
+  return true
 }
 
 function isPlainObject<S extends StateTree>(value: S | unknown): value is S
