@@ -123,4 +123,14 @@ describe('Testing: initial state', () => {
     counter.n++
     expect(counter.n).toBe(21)
   })
+
+  it('ignores __proto__ keys in initialState', () => {
+    const pinia = createTestingPinia({
+      initialState: {
+        counter: JSON.parse('{"nested":{"__proto__":{"x":1}}}'),
+      },
+    })
+    const counter = useCounter(pinia)
+    expect((counter.nested as any).x).toBeUndefined()
+  })
 })
