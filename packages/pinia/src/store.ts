@@ -636,6 +636,9 @@ function createSetupStore<
         }
       })
 
+      // A collection in the new setup can be another key's old state.
+      // Capture all the sources before overwriting any of the targets.
+      const restoreCollections: (() => void)[] = []
       newStore._hmrPayload.state.forEach((stateKey) => {
         if (stateKey in store.$state) {
           const newStateTarget = newStore.$state[stateKey]
@@ -691,15 +694,24 @@ function createSetupStore<
               // Updated actions and getters still close over the new collection.
               if (toRaw(newStateTarget) !== toRaw(oldStateSource)) {
                 if (Array.isArray(oldStateSource)) {
-                  newStateTarget.length = 0
-                  newStateTarget.length = oldStateSource.length
-                  assign(newStateTarget, oldStateSource)
+                  const items = oldStateSource.slice()
+                  restoreCollections.push(() => {
+                    newStateTarget.length = 0
+                    newStateTarget.length = items.length
+                    assign(newStateTarget, items)
+                  })
                 } else {
-                  newStateTarget.clear()
-                  mergeReactiveObjects<typeof oldStateSource>(
-                    newStateTarget,
-                    oldStateSource
-                  )
+                  const entries =
+                    oldStateSource instanceof Map
+                      ? new Map(oldStateSource)
+                      : new Set(oldStateSource)
+                  restoreCollections.push(() => {
+                    newStateTarget.clear()
+                    mergeReactiveObjects<typeof entries>(
+                      newStateTarget,
+                      entries
+                    )
+                  })
                 }
               }
             } else {
@@ -713,6 +725,8 @@ function createSetupStore<
         // @ts-expect-error: any type
         store[stateKey] = toRef(newStore.$state, stateKey)
       })
+
+      for (const restore of restoreCollections) restore()
 
       // remove deleted state properties
       Object.keys(store.$state).forEach((stateKey) => {

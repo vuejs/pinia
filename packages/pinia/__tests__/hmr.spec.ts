@@ -237,6 +237,26 @@ describe('HMR', () => {
         expect([...store.selected]).toEqual(['apple'])
       })
 
+      it.each([
+        ['arrays', (item: string) => [item]],
+        ['maps', (item: string) => new Map([[item, 1]])],
+        ['sets', (item: string) => new Set([item])],
+      ] as const)(
+        'preserves state when setup swaps two reactive %s',
+        (_, make) => {
+          const a = reactive(make('apple'))
+          const b = reactive(make('pear'))
+          const store = defineStore('cart', () => ({ left: a, right: b }))()
+
+          defineStore('cart', () => ({ left: b, right: a }))(null, store)
+
+          expect(store.left).toBe(b)
+          expect(store.right).toBe(a)
+          expect(store.left).toEqual(make('apple'))
+          expect(store.right).toEqual(make('pear'))
+        }
+      )
+
       it('keeps runtime-added properties of a ref object (#2611)', () => {
         const setup = () => {
           const counter = ref<{ nr: number; sign?: 'positive' | 'negative' }>({
