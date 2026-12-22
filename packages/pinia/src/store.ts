@@ -248,11 +248,12 @@ function createSetupStore<
   /* istanbul ignore else */
   if (__DEV__) {
     $subscribeOptions.onTrigger = (event) => {
+      // onTrigger runs synchronously even when the watcher callback is queued.
       /* istanbul ignore else */
-      if (isListening) {
+      if (isSyncListening) {
         debuggerEvents = event
         // avoid triggering this while the store is being built and the state is being set in pinia
-      } else if (isListening === false && !store._hotUpdating) {
+      } else if (isSyncListening === false && !store._hotUpdating) {
         // let patch send all the events together later
         /* istanbul ignore else */
         if (Array.isArray(debuggerEvents)) {
@@ -295,17 +296,18 @@ function createSetupStore<
   ): void {
     let subscriptionMutation: SubscriptionCallbackMutation<S>
     isListening = isSyncListening = false
-    // reset the debugger events since patches are sync
+    // Keep this patch's array even if a nested mutation replaces debuggerEvents.
+    let events!: DebuggerEvent[]
     /* istanbul ignore else */
     if (__DEV__) {
-      debuggerEvents = []
+      debuggerEvents = events = []
     }
     if (typeof partialStateOrMutator === 'function') {
       partialStateOrMutator(pinia.state.value[$id] as UnwrapRef<S>)
       subscriptionMutation = {
         type: MutationType.patchFunction,
         storeId: $id,
-        events: debuggerEvents as DebuggerEvent[],
+        events,
       }
     } else {
       mergeReactiveObjects(pinia.state.value[$id], partialStateOrMutator)
@@ -313,7 +315,7 @@ function createSetupStore<
         type: MutationType.patchObject,
         payload: partialStateOrMutator,
         storeId: $id,
-        events: debuggerEvents as DebuggerEvent[],
+        events,
       }
     }
     const myListenerId = (activeListener = Symbol())
