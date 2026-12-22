@@ -406,11 +406,18 @@ describe('Subscriptions', () => {
       store.$patch((state) => {
         state.user = 'Edu'
         store.$patch({ user: 'Cleiton' })
+        state.user = 'Final'
       })
+      store.user = 'After'
 
-      const [[inner], [outer]] = spy.mock.calls
+      const [[inner], [during], [outer], [after]] = spy.mock.calls
       expect(inner.events).toMatchObject([{ newValue: 'Cleiton' }])
-      expect(outer.events).toMatchObject([{ newValue: 'Edu' }])
+      expect(during.events).toMatchObject({ newValue: 'Final' })
+      expect(outer.events).toMatchObject([
+        { newValue: 'Edu' },
+        { newValue: 'Final' },
+      ])
+      expect(after.events).toMatchObject({ newValue: 'After' })
     })
 
     it('reports the direct debugger event immediately after HMR', () => {
