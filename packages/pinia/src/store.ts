@@ -248,20 +248,13 @@ function createSetupStore<
   /* istanbul ignore else */
   if (__DEV__) {
     $subscribeOptions.onTrigger = (event) => {
-      /* istanbul ignore else */
-      if (isListening) {
-        debuggerEvents = event
-        // avoid triggering this while the store is being built and the state is being set in pinia
-      } else if (isListening === false && !store._hotUpdating) {
-        // let patch send all the events together later
-        /* istanbul ignore else */
-        if (Array.isArray(debuggerEvents)) {
-          debuggerEvents.push(event)
-        } else {
-          console.error(
-            '🍍 debuggerEvents should be an array. This is most likely an internal Pinia bug.'
-          )
-        }
+      // A nested patch can resume sync subscriptions while the outer
+      // mutator is still running. Its next write belongs to both records.
+      if (isSyncListening) {
+        debuggerEvent = event
+      }
+      if (activePatchEvents && !store._hotUpdating) {
+        activePatchEvents.push(event)
       }
     }
   }
@@ -271,7 +264,8 @@ function createSetupStore<
   let isSyncListening: boolean // set to true at the end
   let subscriptions: Set<SubscriptionCallback<S>> = new Set()
   let actionSubscriptions: Set<StoreOnActionListener<Id, S, G, A>> = new Set()
-  let debuggerEvents: DebuggerEvent[] | DebuggerEvent
+  let debuggerEvent: DebuggerEvent
+  let activePatchEvents: DebuggerEvent[] | undefined
   const initialState = pinia.state.value[$id] as UnwrapRef<S> | undefined
 
   // avoid setting the state for option stores if it is set
@@ -295,40 +289,51 @@ function createSetupStore<
   ): void {
     let subscriptionMutation: SubscriptionCallbackMutation<S>
     isListening = isSyncListening = false
-    // reset the debugger events since patches are sync
+    const parentEvents = activePatchEvents
+    let events!: DebuggerEvent[]
     /* istanbul ignore else */
     if (__DEV__) {
-      debuggerEvents = []
+      activePatchEvents = events = []
     }
-    if (typeof partialStateOrMutator === 'function') {
-      partialStateOrMutator(pinia.state.value[$id] as UnwrapRef<S>)
-      subscriptionMutation = {
-        type: MutationType.patchFunction,
-        storeId: $id,
-        events: debuggerEvents as DebuggerEvent[],
+    try {
+      if (typeof partialStateOrMutator === 'function') {
+        partialStateOrMutator(pinia.state.value[$id] as UnwrapRef<S>)
+        subscriptionMutation = {
+          type: MutationType.patchFunction,
+          storeId: $id,
+          events,
+        }
+      } else {
+        mergeReactiveObjects(pinia.state.value[$id], partialStateOrMutator)
+        subscriptionMutation = {
+          type: MutationType.patchObject,
+          payload: partialStateOrMutator,
+          storeId: $id,
+          events,
+        }
       }
-    } else {
-      mergeReactiveObjects(pinia.state.value[$id], partialStateOrMutator)
-      subscriptionMutation = {
-        type: MutationType.patchObject,
-        payload: partialStateOrMutator,
-        storeId: $id,
-        events: debuggerEvents as DebuggerEvent[],
+      // Subscriber writes must not change the patch being delivered.
+      if (__DEV__) {
+        activePatchEvents = undefined
+      }
+      const myListenerId = (activeListener = Symbol())
+      nextTick().then(() => {
+        if (activeListener === myListenerId) {
+          isListening = true
+        }
+      })
+      isSyncListening = true
+      // because we paused the watcher, we need to manually call the subscriptions
+      triggerSubscriptions(
+        subscriptions,
+        subscriptionMutation,
+        pinia.state.value[$id] as UnwrapRef<S>
+      )
+    } finally {
+      if (__DEV__) {
+        activePatchEvents = parentEvents
       }
     }
-    const myListenerId = (activeListener = Symbol())
-    nextTick().then(() => {
-      if (activeListener === myListenerId) {
-        isListening = true
-      }
-    })
-    isSyncListening = true
-    // because we paused the watcher, we need to manually call the subscriptions
-    triggerSubscriptions(
-      subscriptions,
-      subscriptionMutation,
-      pinia.state.value[$id] as UnwrapRef<S>
-    )
   }
 
   const $reset = isOptionsStore
@@ -472,7 +477,7 @@ function createSetupStore<
                 {
                   storeId: $id,
                   type: MutationType.direct,
-                  events: debuggerEvents as DebuggerEvent,
+                  events: debuggerEvent,
                 },
                 state
               )

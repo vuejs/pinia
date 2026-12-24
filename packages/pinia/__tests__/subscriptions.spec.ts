@@ -2,10 +2,11 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, defineStore, MutationType, setActivePinia } from '../src'
 import { mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
-import { mockWarn } from './vitest-mock-warn'
+import { mockConsoleError, mockWarn } from './vitest-mock-warn'
 
 describe('Subscriptions', () => {
   mockWarn()
+  mockConsoleError()
 
   const useOptionsStore = defineStore('main', {
     state: () => ({
@@ -377,6 +378,61 @@ describe('Subscriptions', () => {
       await nextTick()
       expect(preSpy).toHaveBeenCalledTimes(1)
       expect(postSpy).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps direct debugger events separate from the preceding patch', () => {
+      const store = useStore()
+      const spy = vi.fn()
+      store.$subscribe(spy, { flush: 'sync' })
+
+      store.$patch({ user: 'Edu' })
+      store.user = 'Cleiton'
+
+      expect(spy.mock.calls[0][0]).toMatchObject({
+        type: MutationType.patchObject,
+        events: [{ newValue: 'Edu' }],
+      })
+      expect(spy.mock.calls[1][0]).toMatchObject({
+        type: MutationType.direct,
+        events: { oldValue: 'Edu', newValue: 'Cleiton' },
+      })
+    })
+
+    it('keeps separate debugger events for nested patches', () => {
+      const store = useStore()
+      const spy = vi.fn()
+      store.$subscribe(spy, { flush: 'sync' })
+
+      store.$patch((state) => {
+        state.user = 'Edu'
+        store.$patch({ user: 'Cleiton' })
+        state.user = 'Final'
+      })
+      store.user = 'After'
+
+      const [[inner], [during], [outer], [after]] = spy.mock.calls
+      expect(inner.events).toMatchObject([{ newValue: 'Cleiton' }])
+      expect(during.events).toMatchObject({ newValue: 'Final' })
+      expect(outer.events).toMatchObject([
+        { newValue: 'Edu' },
+        { newValue: 'Final' },
+      ])
+      expect(after.events).toMatchObject({ newValue: 'After' })
+    })
+
+    it('reports the direct debugger event immediately after HMR', () => {
+      const store = useStore()
+      const spy = vi.fn()
+      store.$subscribe(spy, { flush: 'sync' })
+
+      useStore(null, store)
+      store.user = 'Cleiton'
+
+      expect(spy).toHaveBeenCalledTimes(1)
+      expect(spy.mock.calls[0][0]).toMatchObject({
+        type: MutationType.direct,
+        events: { oldValue: 'Eduardo', newValue: 'Cleiton' },
+      })
     })
 
     it('ignores a callback subscribed twice and warns', () => {
