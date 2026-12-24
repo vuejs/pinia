@@ -180,6 +180,83 @@ describe('HMR', () => {
         expect($stateSpy).toHaveBeenCalledTimes(4)
       })
 
+      it('keeps reactive arrays in sync with updated actions and getters', () => {
+        const setup = () => {
+          const items = reactive(['apple', 'pear'])
+          const count = computed(() => items.length)
+          const add = (item: string) => items.push(item)
+          return { items, count, add }
+        }
+        const store = defineStore('cart', setup)()
+        store.items.pop()
+
+        defineStore('cart', setup)(null, store)
+
+        expect(store.count).toBe(1)
+        store.add('orange')
+        expect(store.items).toEqual(['apple', 'orange'])
+        expect(store.$state.items).toBe(store.items)
+        expect(store.count).toBe(2)
+      })
+
+      it('keeps reactive maps and sets in sync with updated actions', () => {
+        const setup = () => {
+          const quantities = reactive(new Map([['apple', 1]]))
+          const selected = reactive(new Set(['apple']))
+          function add(item: string) {
+            quantities.set(item, (quantities.get(item) || 0) + 1)
+            selected.add(item)
+          }
+          return { quantities, selected, add }
+        }
+        const store = defineStore('cart', setup)()
+        store.quantities.clear()
+        store.selected.clear()
+        store.add('pear')
+
+        defineStore('cart', setup)(null, store)
+
+        store.add('pear')
+        store.add('orange')
+        expect([...store.quantities]).toEqual([
+          ['pear', 2],
+          ['orange', 1],
+        ])
+        expect([...store.selected]).toEqual(['pear', 'orange'])
+      })
+
+      it('preserves reactive collections shared across hot updates', () => {
+        const items = reactive(['apple'])
+        const selected = reactive(new Set(['apple']))
+        const setup = () => ({ items, selected })
+        const store = defineStore('cart', setup)()
+
+        defineStore('cart', setup)(null, store)
+
+        expect(store.items).toEqual(['apple'])
+        expect([...store.selected]).toEqual(['apple'])
+      })
+
+      it.each([
+        ['arrays', (item: string) => [item]],
+        ['maps', (item: string) => new Map([[item, 1]])],
+        ['sets', (item: string) => new Set([item])],
+      ] as const)(
+        'preserves state when setup swaps two reactive %s',
+        (_, make) => {
+          const a = reactive(make('apple'))
+          const b = reactive(make('pear'))
+          const store = defineStore('cart', () => ({ left: a, right: b }))()
+
+          defineStore('cart', () => ({ left: b, right: a }))(null, store)
+
+          expect(store.left).toBe(b)
+          expect(store.right).toBe(a)
+          expect(store.left).toEqual(make('apple'))
+          expect(store.right).toEqual(make('pear'))
+        }
+      )
+
       it('keeps runtime-added properties of a ref object (#2611)', () => {
         const setup = () => {
           const counter = ref<{ nr: number; sign?: 'positive' | 'negative' }>({
