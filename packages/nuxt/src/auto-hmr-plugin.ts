@@ -39,11 +39,12 @@ export function autoRegisterHMRPlugin(rootDir: string) {
             storeDeclaration?.id.type === 'Identifier' &&
             storeDeclaration.id.name
           if (storeName) {
-            // append HMR code
+            // append HMR code, including the import (it's hoisted), so the lines
+            // of the store still match its source map
             return {
               code: [
-                `import { acceptHMRUpdate } from 'pinia'`,
                 code,
+                `import { acceptHMRUpdate } from 'pinia'`,
                 'if (import.meta.hot) {',
                 `  import.meta.hot.accept(acceptHMRUpdate(${storeName}, import.meta.hot))`,
                 '}',
