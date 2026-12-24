@@ -49,13 +49,18 @@ Note that if one store uses another store, you can directly import and call the 
 When it comes to _setup stores_, you can simply use one of the stores **at the top** of the store function:
 
 ```ts
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { useUserStore } from './user'
 import { apiPurchase } from './api'
 
 export const useCartStore = defineStore('cart', () => {
   const user = useUserStore()
-  const list = ref([])
+  const list = ref<{ price: number }[]>([])
+
+  const price = computed(() =>
+    list.value.reduce((total, item) => total + item.price, 0)
+  )
 
   const summary = computed(() => {
     return `Hi ${user.name}, you have ${list.value.length} items in your cart. It costs ${price.value}.`
@@ -65,7 +70,7 @@ export const useCartStore = defineStore('cart', () => {
     return apiPurchase(user.id, list.value)
   }
 
-  return { list, summary, purchase }
+  return { list, price, summary, purchase }
 })
 ```
 

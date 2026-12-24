@@ -15,7 +15,7 @@ Pinia can be used even if you are not using the composition API. While we recomm
 If you need to access pretty much everything from the store, it might be too much to map every single property of the store... Instead you can get access to the whole store with `mapStores()`:
 
 ```js
-import { mapStores } from 'pinia'
+import { defineStore, mapStores } from 'pinia'
 
 // given two stores with the following ids
 const useUserStore = defineStore('user', {

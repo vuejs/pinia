@@ -42,6 +42,7 @@ Here are some examples of composables that cannot be used in an option stores (b
 On the other hand, when defining a setup store, you can use almost any composable since every property gets discerned into state, action, or getter:
 
 ```ts
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { useMediaControls } from '@vueuse/core'
 

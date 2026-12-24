@@ -149,6 +149,12 @@ Note that when doing this, **getters are not cached anymore**. They are simply f
 
 ```js
 export const useStore = defineStore('main', {
+  state: () => ({
+    users: [
+      { id: 1, name: 'Ada', active: true },
+      { id: 2, name: 'Grace', active: false },
+    ],
+  }),
   getters: {
     getActiveUserById(state) {
       const activeUsers = state.users.filter((user) => user.active)
