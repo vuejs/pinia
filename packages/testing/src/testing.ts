@@ -190,7 +190,7 @@ function mergeReactiveObjects<T extends StateTree>(
 ): T {
   // no need to go through symbols because they cannot be serialized anyway
   for (const key in patchToApply) {
-    if (!Object.hasOwn(patchToApply, key)) continue
+    if (key === '__proto__' || !Object.hasOwn(patchToApply, key)) continue
     const subPatch = patchToApply[key]
     const targetValue = target[key]
     if (
