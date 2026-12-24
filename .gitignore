@@ -21,3 +21,4 @@ tsconfig.vitest-temp.json
 .osgrep
 .agents/skills
 .claude/skills
+.clack-session.json
