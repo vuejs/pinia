@@ -1,17 +1,17 @@
 name: Publish Any Commit
 
+# PRs publish from pull_request, main and version branches from push: commit previews
+# are immutable, so each SHA must be published by only one event
 on:
   pull_request:
-    branches: [v3, v4]
     paths-ignore:
       - 'packages/docs/**'
       - 'packages/playground/**'
 
   push:
     branches:
-      - '**'
-    tags:
-      - '!**'
+      - main
+      - 'v[0-9]+'
     paths-ignore:
       - 'packages/docs/**'
       - 'packages/playground/**'

@@ -1,6 +1,7 @@
 packages:
   - 'packages/*'
 shamefullyHoist: true
+virtualStoreType: global
 strictPeerDependencies: false
 allowBuilds:
   esbuild: true
@@ -18,3 +19,8 @@ skills:
     - .claude/skills
 minimumReleaseAgeExclude:
   - '@babel/helpers@7.29.20'
+packageExtensions:
+  # its types import vite without declaring it
+  '@nuxt/schema':
+    dependencies:
+      vite: '*'
