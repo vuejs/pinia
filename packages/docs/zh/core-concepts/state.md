@@ -233,13 +233,14 @@ store.$patch((state) => {
 
 ## 替换 `state` %{#replacing-the-state}%
 
-你**不能完全替换掉** store 的 state，因为那样会破坏其响应性。但是，你可以 _patch_ 它：
+给 `store.$state` 赋值时，Pinia 会保留原有的响应式 state 对象，并对传入的顶层属性赋值。这里使用的是 `$patch()` 的函数形式，因此给嵌套的普通对象赋值会替换该属性。`$patch()` 的对象形式则会合并嵌套的普通对象。
 
 ```js
-// 这实际上并没有替换 `$state`
 store.$state = { count: 24 }
-// 在它内部调用 `$patch()`：
-store.$patch({ count: 24 })
+// 等同于：
+store.$patch((state) => {
+  Object.assign(state, { count: 24 })
+})
 ```
 
 你也可以通过变更 `pinia` 实例的 `state` 来设置整个应用的初始 state。这常用于 [SSR 中的激活过程](../ssr/#state-hydration)。
