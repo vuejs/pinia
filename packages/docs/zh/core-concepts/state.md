@@ -233,7 +233,7 @@ store.$patch((state) => {
 
 ## 替换 `state` %{#replacing-the-state}%
 
-给 `store.$state` 赋值时，Pinia 会保留原有的响应式 state 对象，并对传入的顶层属性赋值。这里使用的是 `$patch()` 的函数形式，因此给嵌套的普通对象赋值会替换该属性。`$patch()` 的对象形式则会合并嵌套的普通对象。
+给 `store.$state` 赋值时，Pinia 会保留原有的响应式 state 对象，并对传入的顶层属性赋值。这里使用的是 `$patch()` 的函数形式，因此给嵌套的普通对象赋值会替换该属性。使用对象形式的 `$patch()` 时，如果目标对象自身已有该属性，新旧值都是普通对象，且传入的值既不是响应式对象也不是 ref，Pinia 就会递归合并该属性。
 
 ```js
 store.$state = { count: 24 }

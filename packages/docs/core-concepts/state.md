@@ -233,7 +233,7 @@ The main difference here is that `$patch()` allows you to group multiple changes
 
 ## Replacing the `state`
 
-Assigning to `store.$state` keeps the same reactive state object and assigns the provided top-level properties. This uses the function form of `$patch()`, so assigning a nested plain object replaces that property. The object form of `$patch()` merges nested plain objects.
+Assigning to `store.$state` keeps the same reactive state object and assigns the provided top-level properties. This uses the function form of `$patch()`, so assigning a nested plain object replaces that property. With the object form of `$patch()`, a nested property is merged recursively when the key already exists as an own property of the target, both values are plain objects, and the incoming value is neither reactive nor a ref.
 
 ```js
 store.$state = { count: 24 }
