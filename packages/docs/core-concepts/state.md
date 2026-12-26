@@ -233,13 +233,14 @@ The main difference here is that `$patch()` allows you to group multiple changes
 
 ## Replacing the `state`
 
-You **cannot exactly replace** the state of a store as that would break reactivity. You can however _patch it_:
+Assigning to `store.$state` keeps the same reactive state object and assigns the provided top-level properties. This uses the function form of `$patch()`, so assigning a nested plain object replaces that property. With the object form of `$patch()`, a nested property is merged recursively when the key already exists as an own property of the target, both values are plain objects, and the incoming value is neither reactive nor a ref.
 
 ```js
-// this doesn't actually replace `$state`
 store.$state = { count: 24 }
-// it internally calls `$patch()`:
-store.$patch({ count: 24 })
+// equivalent to:
+store.$patch((state) => {
+  Object.assign(state, { count: 24 })
+})
 ```
 
 You can also **set the initial state** of your whole application by changing the `state` of the `pinia` instance. This is used during [SSR for hydration](../ssr/#State-hydration).
