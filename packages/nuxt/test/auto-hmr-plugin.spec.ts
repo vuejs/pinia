@@ -26,6 +26,15 @@ describe('automatic store HMR', () => {
     expect(() => parseAst(result!.code)).not.toThrow()
   })
 
+  it('keeps the line numbers of the store', () => {
+    const code = [
+      "import { defineStore } from 'pinia'",
+      "export const useCounter = defineStore('counter', {})",
+    ].join('\n')
+
+    expect(transform(code)?.code.split('\n').slice(0, 2).join('\n')).toBe(code)
+  })
+
   it('preserves explicit HMR registration', () => {
     expect(
       transform(
