@@ -652,8 +652,9 @@ function createSetupStore<
                 // keep values that were updated
                 for (const key in oldStateSource) {
                   if (
+                    key !== '__proto__' &&
                     Object.hasOwn(oldStateSource, key) &&
-                    key in newStateTarget
+                    Object.hasOwn(newStateTarget, key)
                   ) {
                     newStateTarget[key] = oldStateSource[key]
                   }
@@ -667,6 +668,7 @@ function createSetupStore<
               if (oldStateKeys) {
                 for (const key in oldStateSource) {
                   if (
+                    key !== '__proto__' &&
                     Object.hasOwn(oldStateSource, key) &&
                     !oldStateKeys.includes(key)
                   ) {

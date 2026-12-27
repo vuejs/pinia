@@ -15,6 +15,7 @@ import {
   setActivePinia,
   StateTree,
 } from '../src'
+import { patchObject } from '../src/hmr'
 
 function defineOptions<
   O extends Omit<DefineStoreOptions<string, StateTree, any, any>, 'id'>,
@@ -824,6 +825,167 @@ describe('HMR', () => {
         expect(store.double).toBe(5)
         expect(store.$state.double).toBe(5)
       })
+    })
+  })
+
+  describe('patchObject', () => {
+    it('ignores own __proto__ keys with plain-object payloads', () => {
+      const originalToString = Object.prototype.toString
+      const target: Record<string, any> = { a: 'new' }
+      const oldState = JSON.parse(
+        '{"a":"old","__proto__":{"polluted":true,"toString":"polluted"}}'
+      )
+      let pollutedOnProto: unknown
+      let toStringAfter: unknown
+      try {
+        patchObject(target, oldState)
+        pollutedOnProto = (Object.prototype as any).polluted
+        toStringAfter = Object.prototype.toString
+      } finally {
+        delete (Object.prototype as any).polluted
+        if (Object.prototype.toString !== originalToString) {
+          Object.prototype.toString = originalToString
+        }
+      }
+
+      expect(target.a).toBe('old')
+      expect(target.polluted).toBeUndefined()
+      expect(pollutedOnProto).toBeUndefined()
+      expect(toStringAfter).toBe(originalToString)
+      expect(Object.getPrototypeOf(target)).toBe(Object.prototype)
+    })
+
+    it('ignores own __proto__ keys with non-plain payloads', () => {
+      const target: Record<string, any> = { a: 'new' }
+      const oldState = JSON.parse('{"a":"old","__proto__":null}')
+
+      patchObject(target, oldState)
+
+      expect(target.a).toBe('old')
+      expect(Object.getPrototypeOf(target)).toBe(Object.prototype)
+    })
+
+    it('drops deleted Object.prototype-named keys and preserves own ones', () => {
+      const deletedTarget: Record<string, any> = {}
+      patchObject(deletedTarget, {
+        toString: 'old-to-string',
+        constructor: 'old-ctor',
+        valueOf: 'old-value-of',
+      })
+      expect(Object.hasOwn(deletedTarget, 'toString')).toBe(false)
+      expect(Object.hasOwn(deletedTarget, 'constructor')).toBe(false)
+      expect(Object.hasOwn(deletedTarget, 'valueOf')).toBe(false)
+
+      const ownTarget: Record<string, any> = {
+        toString: 'new-to-string',
+        constructor: 'new-ctor',
+        valueOf: 'new-value-of',
+      }
+      patchObject(ownTarget, {
+        toString: 'old-to-string',
+        constructor: 'old-ctor',
+        valueOf: 'old-value-of',
+      })
+      expect(ownTarget.toString).toBe('old-to-string')
+      expect(ownTarget.constructor).toBe('old-ctor')
+      expect(ownTarget.valueOf).toBe('old-value-of')
+    })
+
+    it('ignores inherited enumerable properties on oldState', () => {
+      const proto = { inherited: 'from-proto' }
+      const oldState = Object.create(proto)
+      oldState.a = 'old'
+      const target: Record<string, any> = { a: 'new', inherited: 'keep' }
+
+      patchObject(target, oldState)
+
+      expect(target).toEqual({ a: 'old', inherited: 'keep' })
+    })
+  })
+
+  describe('Setup store HMR prototype safety', () => {
+    it('ignores own __proto__ keys when patching nested plain objects', () => {
+      const useStore = defineStore('id', () => {
+        const nested = ref<Record<string, any>>({ a: 'a' })
+        return { nested }
+      })
+      const store = useStore()
+      const originalToString = Object.prototype.toString
+      let pollutedOnProto: unknown
+      let toStringAfter: unknown
+      store.nested = JSON.parse(
+        '{"a":"updated","__proto__":{"polluted":true,"toString":"polluted"}}'
+      )
+
+      try {
+        defineStore('id', () => {
+          const nested = ref<Record<string, any>>({ a: 'a' })
+          return { nested }
+        })(null, store)
+        pollutedOnProto = (Object.prototype as any).polluted
+        toStringAfter = Object.prototype.toString
+      } finally {
+        delete (Object.prototype as any).polluted
+        if (Object.prototype.toString !== originalToString) {
+          Object.prototype.toString = originalToString
+        }
+      }
+
+      expect(store.nested.a).toBe('updated')
+      expect(store.nested.polluted).toBeUndefined()
+      expect(pollutedOnProto).toBeUndefined()
+      expect(toStringAfter).toBe(originalToString)
+      expect(Object.getPrototypeOf(store.nested)).toBe(Object.prototype)
+    })
+
+    it('ignores own __proto__ keys and drops deleted Object.prototype-named keys on shallowReactive', () => {
+      const useStore = defineStore('id', () => {
+        const nested = shallowReactive<Record<string, any>>({
+          a: 'a',
+          toString: 'custom',
+        })
+        return { nested }
+      })
+      const store = useStore()
+      store.nested.a = 'updated'
+      Object.defineProperty(store.nested, '__proto__', {
+        value: { polluted: true },
+        enumerable: true,
+        configurable: true,
+      })
+
+      defineStore('id', () => {
+        const nested = shallowReactive<Record<string, any>>({ a: 'a' })
+        return { nested }
+      })(null, store)
+
+      expect(store.nested.a).toBe('updated')
+      expect(Object.hasOwn(store.nested, 'toString')).toBe(false)
+      expect(store.nested.polluted).toBeUndefined()
+      expect(Object.getPrototypeOf(store.nested)).toBe(Object.prototype)
+    })
+
+    it('ignores own __proto__ keys in runtime-added keys loop on shallowReactive', () => {
+      const useStore = defineStore('id', () => {
+        const nested = shallowReactive<Record<string, any>>({ a: 'a' })
+        return { nested }
+      })
+      const store = useStore()
+      store.nested.a = 'updated'
+      Object.defineProperty(store.nested, '__proto__', {
+        value: { polluted: true },
+        enumerable: true,
+        configurable: true,
+      })
+
+      defineStore('id', () => {
+        const nested = shallowReactive<Record<string, any>>({ a: 'a' })
+        return { nested }
+      })(null, store)
+
+      expect(store.nested.a).toBe('updated')
+      expect(store.nested.polluted).toBeUndefined()
+      expect(Object.getPrototypeOf(store.nested)).toBe(Object.prototype)
     })
   })
 

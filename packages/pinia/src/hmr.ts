@@ -36,13 +36,15 @@ export function patchObject(
 ): Record<string, any> {
   // no need to go through symbols because they cannot be serialized anyway
   for (const key in oldState) {
-    const subPatch = oldState[key]
-
-    // skip the whole sub tree
-    if (!(key in newState)) {
+    if (
+      key === '__proto__' ||
+      !Object.hasOwn(oldState, key) ||
+      !Object.hasOwn(newState, key)
+    ) {
       continue
     }
 
+    const subPatch = oldState[key]
     const targetValue = newState[key]
     if (
       isPlainObject(targetValue) &&
