@@ -145,7 +145,8 @@ pinia.use(({ store }) => {
 
 需要注意的是，在一个插件中， state 变更或添加(包括调用 `store.$patch()`)都是发生在 store 被激活之前，**因此不会触发任何订阅函数**。
 
-#### 重置插件中添加的 state %{#Resetting-state-added-in-plugins}% <a   id="重置插件中添加的-state></a>
+#### 重置插件中添加的 state %{#Resetting-state-added-in-plugins}% <a   id="重置插件中添加的-state"></a>
+
 默认情况下，`$reset()` 不会重置插件添加的 state，但你可以重写它来重置你添加的 state：
 
 ```js
