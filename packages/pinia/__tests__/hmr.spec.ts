@@ -696,6 +696,36 @@ describe('HMR', () => {
           runtime: 'added',
         })
       })
+
+      it('resets to the updated initial state', () => {
+        const useStore = defineStore('id', {
+          ...baseOptions,
+          state: () => ({ n: 0, removed: 'old' }),
+        })
+        const store: any = useStore()
+
+        defineStore('id', {
+          ...baseOptions,
+          state: () => ({ n: 10, added: 'new' }),
+        })(null, store)
+
+        store.added = 'changed'
+        store.$reset()
+
+        expect(store.$state).toEqual({ n: 10, added: 'new' })
+        expect(store.n).toBe(10)
+        expect(store.added).toBe('new')
+
+        defineStore('id', {
+          ...baseOptions,
+          state: () => ({ n: 20 }),
+        })(null, store)
+
+        store.$reset()
+
+        expect(store.$state).toEqual({ n: 20 })
+        expect(store.n).toBe(20)
+      })
     })
 
     describe('actions', () => {

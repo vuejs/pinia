@@ -333,7 +333,10 @@ function createSetupStore<
 
   const $reset = isOptionsStore
     ? function $reset(this: _StoreWithState<Id, S, G, A>) {
-        const { state } = options as DefineStoreOptions<Id, S, G, A>
+        // the state function can be replaced during HMR
+        const state = __DEV__
+          ? (store._hmrPayload.initialState as (() => S) | undefined)
+          : (options as DefineStoreOptions<Id, S, G, A>).state
         const newState: _DeepPartial<UnwrapRef<S>> = state ? state() : {}
         // we use a patch to group all changes into one single subscription
         this.$patch(($state) => {
@@ -437,6 +440,10 @@ function createSetupStore<
     getters: {} as Record<string, Ref>,
     state: [] as string[],
     stateKeys: {} as Record<string, string[]>,
+    initialState:
+      __DEV__ && isOptionsStore
+        ? (options as DefineStoreOptions<Id, S, G, A>).state
+        : undefined,
     hotState,
   })
 
