@@ -1,4 +1,10 @@
-import { Pinia, PiniaPlugin, setActivePinia, piniaSymbol } from './rootStore'
+import {
+  Pinia,
+  PiniaPlugin,
+  activePinia,
+  setActivePinia,
+  piniaSymbol,
+} from './rootStore'
 import { ref, App, markRaw, effectScope, Ref } from 'vue'
 import { registerPiniaDevtools, devtoolsPlugin } from './devtools'
 import { IS_CLIENT } from './env'
@@ -70,6 +76,9 @@ export function createPinia(): Pinia {
  * @param pinia - pinia instance
  */
 export function disposePinia(pinia: Pinia) {
+  if (activePinia === pinia) {
+    setActivePinia(undefined)
+  }
   pinia._e.stop()
   pinia._s.clear()
   pinia._p.splice(0)
