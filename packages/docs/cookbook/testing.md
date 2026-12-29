@@ -148,6 +148,8 @@ store.n // 20
 
 `createTestingPinia` stubs out all store actions unless told otherwise. This allows you to test your components and stores separately.
 
+`$patch()` and `$reset()` are controlled separately: both are spied on but execute their real implementations by default, even when `stubActions` is `true`. To stub them, pass `stubPatch: true` and/or `stubReset: true` to `createTestingPinia()`. This also applies to a Setup store's custom `$reset()`; listing `$reset` in `stubActions` does not stub it.
+
 If you want to revert this behavior and normally execute your actions during tests, specify `stubActions: false` when calling `createTestingPinia`:
 
 ```js
