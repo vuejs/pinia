@@ -393,10 +393,12 @@ const useCounterStore = defineStore('counter', {
 const pinia = createTestingPinia()
 const counter = useCounterStore(pinia)
 
-counter.double = 3 // 🪄 getters are writable only in tests
+// @ts-expect-error: Testing Pinia makes the getter writable at runtime only
+counter.double = 3
+counter.double // 3
 
 // set to undefined to reset the default behavior
-// @ts-expect-error: usually it's a number
+// @ts-expect-error: the getter is still readonly in TypeScript
 counter.double = undefined
 counter.double // 2 (=1 x 2)
 ```
