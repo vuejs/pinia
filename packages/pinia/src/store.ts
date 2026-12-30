@@ -520,7 +520,11 @@ function createSetupStore<
     if (!initialState) {
       delete pinia.state.value[$id]
     }
-    scope?.stop()
+    try {
+      scope?.stop()
+    } catch {
+      // A failing disposal hook must not mask the original setup error.
+    }
     throw error
   }
 

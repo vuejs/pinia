@@ -48,6 +48,18 @@ describe('store with setup syntax', () => {
     expect(useRetry()).toBe(store)
   })
 
+  it('preserves the setup error if disposal also throws', () => {
+    const setupError = new Error('setup failed')
+    const useBroken = defineStore('broken', () => {
+      onScopeDispose(() => {
+        throw new Error('cleanup failed')
+      })
+      throw setupError
+    })
+
+    expect(useBroken).toThrow(setupError)
+  })
+
   it('preserves existing state when setup fails before hydration', () => {
     const pinia = createPinia()
     pinia.state.value.retry = { count: 7 }
