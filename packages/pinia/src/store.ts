@@ -509,9 +509,20 @@ function createSetupStore<
     (pinia._a && pinia._a.runWithContext) || fallbackRunWithContext
 
   // TODO: idea create skipSerialize that marks properties as non serializable and they are skipped
-  const setupStore = runWithContext(() =>
-    pinia._e.run(() => (scope = effectScope()).run(() => setup({ action }))!)
-  )!
+  let setupStore: SS
+  try {
+    setupStore = runWithContext(() =>
+      pinia._e.run(() => (scope = effectScope()).run(() => setup({ action }))!)
+    )!
+  } catch (error) {
+    // A retry must not reuse the partial store or hydrate from its empty state.
+    pinia._s.delete($id)
+    if (!initialState) {
+      delete pinia.state.value[$id]
+    }
+    scope?.stop()
+    throw error
+  }
 
   // overwrite existing actions to support $onAction
   for (const key in setupStore) {

@@ -1,6 +1,14 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, defineStore, setActivePinia } from '../src'
-import { computed, createApp, inject, nextTick, ref, watch } from 'vue'
+import {
+  computed,
+  createApp,
+  inject,
+  nextTick,
+  onScopeDispose,
+  ref,
+  watch,
+} from 'vue'
 import { mount } from '@vue/test-utils'
 
 function expectType<T>(_value: T): void {}
@@ -21,6 +29,37 @@ describe('store with setup syntax', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia())
+  })
+
+  it('disposes a failed setup and retries with its defaults', () => {
+    const disposed = vi.fn()
+    let ready = false
+    const useRetry = defineStore('retry', () => {
+      onScopeDispose(disposed)
+      if (!ready) throw new Error('not ready')
+      return { count: ref(42) }
+    })
+
+    expect(useRetry).toThrow('not ready')
+    ready = true
+    const store = useRetry()
+    expect(store.count).toBe(42)
+    expect(disposed).toHaveBeenCalledTimes(1)
+    expect(useRetry()).toBe(store)
+  })
+
+  it('preserves existing state when setup fails before hydration', () => {
+    const pinia = createPinia()
+    pinia.state.value.retry = { count: 7 }
+    let ready = false
+    const useRetry = defineStore('retry', () => {
+      if (!ready) throw new Error('not ready')
+      return { count: ref(42) }
+    })
+
+    expect(() => useRetry(pinia)).toThrow('not ready')
+    ready = true
+    expect(useRetry(pinia).count).toBe(7)
   })
 
   it('should extract the $state', () => {
