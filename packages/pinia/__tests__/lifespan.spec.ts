@@ -184,4 +184,25 @@ describe('Store Lifespan', () => {
     store.n++
     expect(inStoreWatch).toHaveBeenCalledTimes(1)
   })
+
+  it('dispose clears the active pinia', () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    expect(getActivePinia()).toBe(pinia)
+
+    disposePinia(pinia)
+
+    expect(getActivePinia()).toBeUndefined()
+  })
+
+  it('dispose does not clear a different active pinia', () => {
+    const pinia = createPinia()
+    const otherPinia = createPinia()
+    setActivePinia(otherPinia)
+
+    disposePinia(pinia)
+
+    expect(getActivePinia()).toBe(otherPinia)
+    setActivePinia(undefined)
+  })
 })
