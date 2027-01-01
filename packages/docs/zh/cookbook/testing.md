@@ -378,7 +378,7 @@ createTestingPinia({
 
 你可以在[测试包的测试源码](https://github.com/vuejs/pinia/blob/v3/packages/testing/src/testing.spec.ts)中找到更多的例子。
 
-### Mocking getters %{#mocking-getters}%
+### 模拟 getter %{#mocking-getters}%
 
 默认情况下，任何 getter 都会像常规用法一样进行计算，但你可以通过将 getter 设置为任何你想要的值来手动强制计算：
 
