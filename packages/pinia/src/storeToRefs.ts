@@ -92,6 +92,10 @@ export function storeToRefs<SS extends StoreGeneric>(
   const refs = {} as StoreToRefs<SS>
   for (const key in rawStore) {
     const value = rawStore[key]
+    // A markRaw() service can have its own effect getter. Pinia also marks
+    // computed refs as raw, so keep refs and reactive state in the loop.
+    if (value?.__v_skip && !isRef(value) && !isReactive(value)) continue
+
     // There is no native method to check for a computed
     // https://github.com/vuejs/core/pull/4165
     if (value?.effect) {

@@ -1,5 +1,5 @@
 import { describe, beforeEach, it, expect, vi } from 'vitest'
-import { computed, reactive, ref, ToRefs } from 'vue'
+import { computed, markRaw, reactive, ref, ToRefs } from 'vue'
 import { createPinia, defineStore, setActivePinia, storeToRefs } from '../src'
 import { mockWarn } from './vitest-mock-warn'
 
@@ -151,6 +151,25 @@ describe('storeToRefs', () => {
         })()
       )
     ).toEqual(objectOfRefs({ n: 0, pluginN: 20 }))
+  })
+
+  it('ignores a raw plugin service without reading its effect property', () => {
+    const pinia = createPinia()
+    const readEffect = vi.fn(() => true)
+    const service = markRaw({
+      get effect() {
+        return readEffect()
+      },
+    })
+    pinia._p.push(({ store }) => {
+      store.service = service
+    })
+    setActivePinia(pinia)
+
+    const store = defineStore('main', () => ({ n: ref(1) }))()
+
+    expect(storeToRefs(store)).toEqual(objectOfRefs({ n: 1 }))
+    expect(readEffect).not.toHaveBeenCalled()
   })
 
   it('preserve setters in getters', () => {
