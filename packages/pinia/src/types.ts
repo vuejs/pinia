@@ -296,6 +296,7 @@ export interface StoreProperties<Id extends string> {
   _hmrPayload: {
     state: string[]
     stateKeys: Record<string, string[]>
+    initialState?: () => StateTree
     hotState: Ref<StateTree>
     actions: _ActionsTree
     getters: _ActionsTree
