@@ -108,6 +108,14 @@ export function formatStoreForInspectorTree(
       }
 }
 
+function getGetterValue(store: StoreGeneric, key: string): unknown {
+  try {
+    return store[key]
+  } catch (error) {
+    return error
+  }
+}
+
 export function formatStoreForInspectorState(
   store: StoreGeneric | Pinia
 ): CustomInspectorState {
@@ -130,7 +138,7 @@ export function formatStoreForInspectorState(
             key: id,
             value: store._getters!.reduce(
               (getters, key) => {
-                getters[key] = store[key]
+                getters[key] = getGetterValue(store, key)
                 return getters
               },
               {} as Record<string, any>
@@ -155,7 +163,7 @@ export function formatStoreForInspectorState(
     state.getters = store._getters.map((getterName) => ({
       editable: isWritableComputed(store, getterName),
       key: getterName,
-      value: store[getterName],
+      value: getGetterValue(store, getterName),
     }))
   }
 
