@@ -1,12 +1,14 @@
 import type { VitePlugin } from '@nuxt/schema'
 
 export function autoRegisterHMRPlugin(rootDir: string) {
+  const root = rootDir.endsWith('/') ? rootDir : rootDir + '/'
+
   return {
     name: 'pinia:auto-hmr-registration',
 
     transform(code, id) {
       if (id.startsWith('\x00')) return
-      if (!id.startsWith(rootDir)) return
+      if (!id.startsWith(root)) return
       if (!code.includes('defineStore') || code.includes('acceptHMRUpdate')) {
         return
       }
