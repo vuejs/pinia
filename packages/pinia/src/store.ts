@@ -525,7 +525,13 @@ function createSetupStore<
         // can just skip that
       } else if (!isOptionsStore) {
         // in setup stores we must hydrate the state and sync pinia state tree with the refs the user just created
-        if (initialState && shouldHydrate(prop)) {
+        // keys missing from the existing state (e.g. added after it was
+        // persisted) keep the default value created by the setup function
+        if (
+          initialState &&
+          Object.hasOwn(initialState, key) &&
+          shouldHydrate(prop)
+        ) {
           if (isRef(prop)) {
             prop.value = initialState[key as keyof UnwrapRef<S>]
           } else {
