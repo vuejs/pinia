@@ -49,12 +49,12 @@ describe('automatic store HMR', () => {
     ).toBeUndefined()
   })
 
-  it('does not change files outside the app', () => {
-    expect(
-      transform(
-        'const useCounter = defineStore("counter", {})',
-        '/other/store.js'
-      )
-    ).toBeUndefined()
-  })
+  it.each(['/other/store.js', '/app-admin/stores/counter.js'])(
+    'does not change files outside the app: %s',
+    (id) => {
+      expect(
+        transform('const useCounter = defineStore("counter", {})', id)
+      ).toBeUndefined()
+    }
+  )
 })
